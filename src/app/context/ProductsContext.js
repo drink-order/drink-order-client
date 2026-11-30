@@ -131,12 +131,14 @@ export const ProductsProvider = ({ children }) => {
     }
   }, [user, loading, isCacheValid, products, categories]);
 
-  // Auto-fetch on user change (only if no data exists)
+  // Auto-fetch once per session (or after clearCache). Checking lastFetch/error
+  // instead of products.length avoids refetching in a loop when the menu is
+  // empty or the request failed.
   useEffect(() => {
-    if (user && products.length === 0 && !loading) {
+    if (user && !lastFetch && !error && !loading) {
       fetchData();
     }
-  }, [user, products.length, loading, fetchData]);
+  }, [user, lastFetch, error, loading, fetchData]);
 
   // Force refresh function for when new products/categories are added
   const refreshData = useCallback(() => {
