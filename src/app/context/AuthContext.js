@@ -16,6 +16,28 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  const setAuthenticatedSession = useCallback((token, authenticatedUser) => {
+    localStorage.setItem("auth_token", token);
+    setUser(authenticatedUser);
+  }, []);
+
+  const restoreCachedGuest = useCallback((token) => {
+    try {
+      if (token && token === localStorage.getItem("guest_token") &&
+          new Date(localStorage.getItem("guest_expires_at")).getTime() > Date.now()) {
+        const cachedGuest = JSON.parse(localStorage.getItem("guest_user"));
+        if (cachedGuest?.role === "guest") {
+          setUser(cachedGuest);
+          return cachedGuest;
+        }
+      }
+    } catch (error) {
+      console.warn("Could not restore guest account:", error);
+    }
+    setUser(null);
+    return null;
+  }, []);
+
   // Extract checkAuth as a reusable function
   const checkAuth = useCallback(async () => {
     if (typeof window === 'undefined') return null; // Server-side check
@@ -42,23 +64,33 @@ export function AuthProvider({ children }) {
         }
       );
 
+      // A QR login may have replaced the token while this request was in flight.
+      if (localStorage.getItem("auth_token") !== token) return null;
+
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
         return userData;
-      } else {
-        // Token invalid - clear localStorage
+      }
+
+      if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("auth_token");
+        localStorage.removeItem("guest_token");
+        localStorage.removeItem("guest_session_id");
+        localStorage.removeItem("guest_table_number");
+        localStorage.removeItem("guest_expires_at");
+        localStorage.removeItem("guest_user");
         setUser(null);
         return null;
       }
+
+      // Keep a locally valid QR guest while the API is temporarily unavailable.
+      return restoreCachedGuest(token);
     } catch (error) {
       console.error("Authentication check failed:", error);
-      localStorage.removeItem("auth_token");
-      setUser(null);
-      return null;
+      return restoreCachedGuest(localStorage.getItem("auth_token"));
     }
-  }, []);
+  }, [restoreCachedGuest]);
 
   // Check if user is authenticated on initial load
   useEffect(() => {
@@ -349,6 +381,14 @@ export function AuthProvider({ children }) {
     } finally {
       // Clear local storage and state regardless of API response
       localStorage.removeItem("auth_token");
+      localStorage.removeItem("guest_token");
+      localStorage.removeItem("guest_session_id");
+      localStorage.removeItem("guest_table_number");
+      localStorage.removeItem("guest_expires_at");
+      localStorage.removeItem("guest_user");
+      localStorage.removeItem("table_number");
+      localStorage.removeItem("session_id");
+      localStorage.removeItem("user_role");
       setUser(null);
       router.push("/sign-in");
     }
@@ -366,6 +406,7 @@ export function AuthProvider({ children }) {
         verifyOTP,
         googleLogin,
         checkAuth,
+        setAuthenticatedSession,
         isAuthenticated: !!user,
       }}
     >

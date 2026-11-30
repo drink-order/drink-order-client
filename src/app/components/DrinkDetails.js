@@ -238,7 +238,7 @@ const DrinkDetails = ({ drink, onBack }) => {
           return;
         }
         orderData.session_id = sessionId;
-        orderData.table_number = parseInt(tableNumber);
+        orderData.table_number = tableNumber;
         orderData.customer_name = user.name || "Guest Customer";
       }
       

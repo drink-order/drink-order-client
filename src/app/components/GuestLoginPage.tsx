@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Swal from 'sweetalert2';
+import { useAuth } from '../context/AuthContext';
+import { useGuest } from '../context/GuestContext';
 
 const GuestLogin = () => {
   const [loading, setLoading] = useState(false);
   const [invitationInfo, setInvitationInfo] = useState(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { setAuthenticatedSession } = useAuth();
+  const { createGuestSession } = useGuest();
 
   useEffect(() => {
     const token = searchParams.get('token');
@@ -97,7 +101,8 @@ const GuestLogin = () => {
       console.log('Authentication successful:', authData);
 
       // Store authentication data
-      localStorage.setItem('auth_token', authData.token);
+      setAuthenticatedSession(authData.token, authData.user);
+      createGuestSession(authData);
       localStorage.setItem('table_number', authData.table_number);
       localStorage.setItem('session_id', authData.session_id);
       localStorage.setItem('user_role', 'guest');

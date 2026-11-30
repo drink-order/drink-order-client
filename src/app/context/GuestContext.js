@@ -7,14 +7,30 @@ import {
   useEffect,
   useCallback,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useAuth } from "./AuthContext";
 
 const GuestContext = createContext(undefined);
 
 export function GuestProvider({ children }) {
   const [guestSession, setGuestSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
+  const { logout } = useAuth();
+
+  const clearGuestSession = useCallback(() => {
+    const guestToken = localStorage.getItem("guest_token");
+    if (guestToken && localStorage.getItem("auth_token") === guestToken) {
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("table_number");
+      localStorage.removeItem("session_id");
+      localStorage.removeItem("user_role");
+    }
+    localStorage.removeItem("guest_token");
+    localStorage.removeItem("guest_session_id");
+    localStorage.removeItem("guest_table_number");
+    localStorage.removeItem("guest_expires_at");
+    localStorage.removeItem("guest_user");
+    setGuestSession(null);
+  }, []);
 
   // Check if guest session is valid
   const checkGuestSession = useCallback(async () => {
@@ -35,13 +51,15 @@ export function GuestProvider({ children }) {
       const expireDate = new Date(expiresAt);
       const now = new Date();
       
-      if (expireDate <= now) {
+      if (Number.isNaN(expireDate.getTime()) || expireDate <= now) {
         // Session expired - clear localStorage
         clearGuestSession();
         return null;
       }
 
-      // Verify session with backend (optional - you can implement this endpoint)
+      const sessionData = { token, sessionId, tableNumber, expiresAt };
+
+      // Verify that this token still belongs to the saved table session.
       try {
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/guest/verify-session`,
@@ -56,29 +74,30 @@ export function GuestProvider({ children }) {
           }
         );
 
+        if (localStorage.getItem("guest_token") !== token) return null;
+
         if (response.ok) {
-          const sessionData = {
-            token,
-            sessionId,
-            tableNumber,
-            expiresAt
-          };
+          const verified = await response.json();
+          if (verified.session_id !== sessionId ||
+              String(verified.table_number) !== String(tableNumber)) {
+            clearGuestSession();
+            return null;
+          }
           setGuestSession(sessionData);
           return sessionData;
-        } else {
-          // Session invalid on backend
+        }
+
+        if (response.status === 401 || response.status === 403) {
           clearGuestSession();
           return null;
         }
+
+        // Temporary server errors should not discard a locally valid session.
+        setGuestSession(sessionData);
+        return sessionData;
       } catch (error) {
-        // If verification fails, assume session is still valid based on local data
         console.warn("Could not verify guest session with backend:", error);
-        const sessionData = {
-          token,
-          sessionId,
-          tableNumber,
-          expiresAt
-        };
+        if (localStorage.getItem("guest_token") !== token) return null;
         setGuestSession(sessionData);
         return sessionData;
       }
@@ -87,16 +106,7 @@ export function GuestProvider({ children }) {
       clearGuestSession();
       return null;
     }
-  }, []);
-
-  // Clear guest session data
-  const clearGuestSession = useCallback(() => {
-    localStorage.removeItem("guest_token");
-    localStorage.removeItem("guest_session_id");
-    localStorage.removeItem("guest_table_number");
-    localStorage.removeItem("guest_expires_at");
-    setGuestSession(null);
-  }, []);
+  }, [clearGuestSession]);
 
   // Initialize guest session check
   useEffect(() => {
@@ -114,6 +124,7 @@ export function GuestProvider({ children }) {
     localStorage.setItem("guest_session_id", sessionData.session_id);
     localStorage.setItem("guest_table_number", sessionData.table_number);
     localStorage.setItem("guest_expires_at", sessionData.expires_at);
+    localStorage.setItem("guest_user", JSON.stringify(sessionData.user));
     
     setGuestSession({
       token: sessionData.token,
@@ -147,7 +158,8 @@ export function GuestProvider({ children }) {
         credentials: "include",
         body: JSON.stringify({
           ...orderData,
-          session_id: guestSession.sessionId
+          session_id: guestSession.sessionId,
+          table_number: guestSession.tableNumber
         }),
       });
 
@@ -191,10 +203,10 @@ export function GuestProvider({ children }) {
   }, [guestSession, getGuestHeaders]);
 
   // Logout guest session
-  const logoutGuest = useCallback(() => {
+  const logoutGuest = useCallback(async () => {
+    await logout();
     clearGuestSession();
-    router.push("/");
-  }, [clearGuestSession, router]);
+  }, [clearGuestSession, logout]);
 
   // Get time remaining in session
   const getTimeRemaining = useCallback(() => {

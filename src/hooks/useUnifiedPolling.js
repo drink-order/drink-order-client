@@ -44,7 +44,7 @@ const useUnifiedPolling = ({
           },
         }),
         // Orders for FloatingOrderButton
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?limit=5`, {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?active=1&limit=5`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
