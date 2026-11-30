@@ -48,12 +48,11 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
     return filtered.sort((a, b) => a.title.localeCompare(b.title));
   }, [drinks, categories, activeCategory, activeSearch]);
 
-  // Show loading state if no data
+  // Loading is handled by the menu page; here no data means the menu is empty
   if (!drinks.length || !categories.length) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-4 border-yellow-500 border-t-transparent mr-3"></div>
-        <p className="text-gray-600">Loading menu...</p>
+        <p className="text-gray-600">No drinks are available right now.</p>
       </div>
     );
   }

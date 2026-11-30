@@ -12,7 +12,7 @@ import { useProducts } from "./context/ProductsContext";
 
 export default function Home() {
   const { user, loading } = useAuth();
-  const { products, categories, loading: productsLoading, error } = useProducts();
+  const { products, categories, loading: productsLoading, error, lastFetch } = useProducts();
   const router = useRouter();
   const [selectedDrink, setSelectedDrink] = useState(null);
   const [activeCategory, setActiveCategory] = useState(0);
@@ -69,11 +69,15 @@ export default function Home() {
 
   // ✅ NOW CONDITIONAL LOGIC CAN HAPPEN - AFTER ALL HOOKS
 
+  // The menu is still loading until the first fetch has finished (successfully or not).
+  // This also covers the first render, before the fetch has started.
+  const menuLoading = productsLoading || (!lastFetch && !error);
+
   // Show loading spinner while checking authentication or loading products
-  if (loading || productsLoading) {
+  if (loading || (user && menuLoading)) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center">
+        <div className="text-center" role="status" aria-live="polite">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-yellow-600 border-t-transparent mx-auto"></div>
           <p className="mt-6 text-gray-600 text-lg font-medium">
             {loading ? "Loading your experience..." : "Loading menu..."}
