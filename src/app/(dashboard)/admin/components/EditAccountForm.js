@@ -133,7 +133,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
   return (
     <div className="p-4">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-8">
+        <div className="surface p-6 sm:p-8">
           <div className="flex items-center justify-between mb-8">
             <h1 className="text-3xl font-bold text-gray-900">Edit Account</h1>
             <button
@@ -147,7 +147,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="name" className="field-label">
                   Full Name *
                 </label>
                 <input
@@ -156,14 +156,14 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   required
                   disabled={loading}
                 />
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="email" className="field-label">
                   Email Address *
                 </label>
                 <input
@@ -172,14 +172,14 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   required
                   disabled={loading}
                 />
               </div>
 
               <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="phone" className="field-label">
                   Phone Number
                 </label>
                 <input
@@ -188,7 +188,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter phone number (optional)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   disabled={loading}
                 />
               </div>
@@ -196,14 +196,14 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="role" className="field-label">
                   Role *
                 </label>
                 <select
                   id="role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   disabled={loading}
                 >
                   <option value="user">User</option>
@@ -262,7 +262,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   
                   <div className="grid grid-cols-1 gap-6">
                     <div>
-                      <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                      <label htmlFor="currentPassword" className="field-label">
                         Current Password *
                       </label>
                       <input
@@ -271,14 +271,14 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                         placeholder="Enter current password"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                        className="field py-3 text-base"
                         disabled={loading}
                       />
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="newPassword" className="field-label">
                           New Password *
                         </label>
                         <input
@@ -287,13 +287,13 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                           placeholder="Enter new password (min. 6 characters)"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                          className="field py-3 text-base"
                           disabled={loading}
                         />
                       </div>
                       
                       <div>
-                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="confirmPassword" className="field-label">
                           Confirm New Password *
                         </label>
                         <input
@@ -302,7 +302,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                           placeholder="Confirm new password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                          className="field py-3 text-base"
                           disabled={loading}
                         />
                       </div>
@@ -314,7 +314,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
 
             {/* Error Message */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4">
                 <p className="text-red-600 text-sm">{error}</p>
               </div>
             )}
@@ -324,14 +324,14 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
               <button 
                 type="button" 
                 onClick={onBack}
-                className="px-8 py-3 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-md transition-colors duration-200 text-base"
+                className="btn-outline btn-lg px-8"
                 disabled={loading}
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
-                className="px-8 py-3 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                className="btn-primary btn-lg px-8"
                 disabled={loading}
               >
                 {loading ? "Updating..." : "Update Account"}

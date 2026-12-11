@@ -1,11 +1,21 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { HiSearch, HiPlus, HiPencil, HiTrash } from "react-icons/hi";
+import { HiPlus, HiPencil, HiTrash, HiTag } from "react-icons/hi";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import AddCategoryForm from './AddCategoryForm';
 import EditCategoryForm from './EditCategoryForm';
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  DateTimeCell,
+} from "../../components/DashboardUI";
 
 export default function CategoryManagement() {
   const router = useRouter();
@@ -116,7 +126,7 @@ export default function CategoryManagement() {
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
+        cancelButtonColor: '#5D4435',
         confirmButtonText: 'Yes, delete!',
         cancelButtonText: 'Cancel',
       });
@@ -266,186 +276,108 @@ export default function CategoryManagement() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-        <p className="text-gray-600">Loading categories...</p>
-      </div>
-    );
-  }
+  const isFirstLoad = loading && categories.length === 0;
 
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
-        <p className="text-red-500">Error: {error}</p>
-        <button 
-          onClick={getCategories} 
-          className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
+  const renderActions = (category) => (
+    <div className="inline-flex items-center gap-2">
+      <button onClick={() => handleEdit(category)} className="btn-outline btn-sm" disabled={loading}>
+        <HiPencil className="h-3.5 w-3.5" />
+        Edit
+      </button>
+      <button
+        onClick={() => handleDelete(category.id, category.name)}
+        className="btn-danger btn-sm"
+        disabled={loading}
+      >
+        <HiTrash className="h-3.5 w-3.5" />
+        Delete
+      </button>
+    </div>
+  );
 
   return (
-    <div className="p-4">
-      {/* Header Section - Matches other tables */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2 text-black">Category Management</h1>
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <h2 className="text-xl font-semibold text-black">All Categories ({filteredCategories.length})</h2>
-          <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4">
-            {/* Search Bar */}
-            <div className="relative w-full sm:w-auto">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search categories..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            {/* Sort Dropdown */}
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="ID Ascending">Sort by: ID Ascending</option>
-              <option value="ID Descending">Sort by: ID Descending</option>
-              <option value="Name A-Z">Sort by: Name A-Z</option>
-              <option value="Name Z-A">Sort by: Name Z-A</option>
-              <option value="Newest">Sort by: Newest</option>
-              <option value="Oldest">Sort by: Oldest</option>
-            </select>
-            {/* Add Button */}
-            <button
-              onClick={() => setShowAddNewCategory(true)}
-              className="w-full sm:w-auto px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center justify-center gap-2"
-              disabled={loading}
-            >
-              <HiPlus className="w-4 h-4" />
-              Add New Category
-            </button>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Categories" icon={HiTag} count={isFirstLoad ? undefined : filteredCategories.length}>
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search categories"
+        />
+        <SortSelect
+          value={sortOption}
+          onChange={handleSortChange}
+          options={["ID Ascending", "ID Descending", "Name A-Z", "Name Z-A", "Newest", "Oldest"]}
+        />
+        <button onClick={() => setShowAddNewCategory(true)} className="btn-primary w-full sm:w-auto" disabled={loading}>
+          <HiPlus className="h-4 w-4" />
+          Add category
+        </button>
+      </PageHeader>
 
-      {/* Empty State */}
-      {filteredCategories.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <p className="text-gray-600">
-            {categories.length === 0 ? "No categories found." : "No categories match your search."}
-          </p>
+      {error ? (
+        <ErrorState message={error} onRetry={getCategories} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={5} />
+      ) : filteredCategories.length === 0 ? (
+        <EmptyState
+          icon={HiTag}
+          title={categories.length === 0 ? "No categories yet" : "No matching categories"}
+          message={categories.length === 0 ? "Categories group drinks on the menu." : "Try a different name."}
+        >
           {categories.length === 0 && (
-            <button
-              onClick={() => setShowAddNewCategory(true)}
-              className="mt-4 px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
-            >
-              Add Your First Category
+            <button onClick={() => setShowAddNewCategory(true)} className="btn-primary">
+              <HiPlus className="h-4 w-4" />
+              Add your first category
             </button>
           )}
-        </div>
+        </EmptyState>
       ) : (
         <>
-          {/* Desktop Table - Matches your existing style */}
-          <div className="hidden lg:block">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="p-3 border border-gray-300 font-semibold">ID</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Category Name</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Created</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Updated</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Actions</th>
+          {/* Table, tablets and up */}
+          <TableCard className="hidden md:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th className="w-full">Category name</th>
+                  <th>Created</th>
+                  <th>Updated</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCategories.map((category) => (
+                  <tr key={category.id}>
+                    <td className="cell-id">#{category.id}</td>
+                    <td className="cell-strong">
+                      <div className="max-w-md truncate" title={category.name}>
+                        {category.name}
+                      </div>
+                    </td>
+                    <td>
+                      <DateTimeCell value={category.created_at} />
+                    </td>
+                    <td>
+                      <DateTimeCell value={category.updated_at} />
+                    </td>
+                    <td className="cell-actions">{renderActions(category)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {filteredCategories.map((category) => (
-                    <tr key={category.id} className="hover:bg-gray-50">
-                      <td className="p-3 border border-gray-300 font-medium">{category.id}</td>
-                      <td className="p-3 border border-gray-300 font-medium">
-                        <div className="truncate" title={category.name}>
-                          {category.name}
-                        </div>
-                      </td>
-                      <td className="p-3 border border-gray-300 text-xs">
-                        <div className="whitespace-nowrap">
-                          <div>{new Date(category.created_at).toLocaleDateString()}</div>
-                          <div className="text-gray-500">
-                            {new Date(category.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-3 border border-gray-300 text-xs">
-                        <div className="whitespace-nowrap">
-                          <div>{new Date(category.updated_at).toLocaleDateString()}</div>
-                          <div className="text-gray-500">
-                            {new Date(category.updated_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-3 border border-gray-300">
-                        <div className="flex justify-center space-x-2">
-                          <button
-                            onClick={() => handleEdit(category)}
-                            className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                            disabled={loading}
-                          >
-                            <HiPencil className="w-3 h-3" />
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(category.id, category.name)}
-                            className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                            disabled={loading}
-                          >
-                            <HiTrash className="w-3 h-3" />
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                ))}
+              </tbody>
+            </table>
+          </TableCard>
 
-          {/* Mobile/Tablet Card View */}
-          <div className="lg:hidden space-y-3">
+          {/* Cards, phones */}
+          <div className="space-y-3 md:hidden">
             {filteredCategories.map((category) => (
-              <div key={category.id} className="bg-white border border-gray-300 rounded-lg p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <h3 className="font-medium text-black">#{category.id} - {category.name}</h3>
-                  </div>
-                </div>
-                
-                <div className="text-xs text-gray-500 mb-3">
-                  <div>Created: {new Date(category.created_at).toLocaleDateString()} at {new Date(category.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                  <div>Updated: {new Date(category.updated_at).toLocaleDateString()} at {new Date(category.updated_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                </div>
-                
-                <div className="flex justify-end space-x-2">
-                  <button
-                    onClick={() => handleEdit(category)}
-                    className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm flex items-center gap-1"
-                  >
-                    <HiPencil className="w-3 h-3" />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(category.id, category.name)}
-                    className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm flex items-center gap-1"
-                  >
-                    <HiTrash className="w-3 h-3" />
-                    Delete
-                  </button>
+              <div key={category.id} className="surface p-4">
+                <p className="text-xs text-gray-400">#{category.id}</p>
+                <h3 className="truncate font-semibold text-gray-900">{category.name}</h3>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                  <p className="text-xs text-gray-500">
+                    Updated {new Date(category.updated_at).toLocaleDateString()}
+                  </p>
+                  {renderActions(category)}
                 </div>
               </div>
             ))}

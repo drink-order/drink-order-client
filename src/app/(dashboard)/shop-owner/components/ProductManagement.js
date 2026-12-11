@@ -1,10 +1,23 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { HiSearch } from "react-icons/hi";
+import { HiPlus, HiPencil, HiTrash, HiPhotograph } from "react-icons/hi";
+import { FaMugHot } from "react-icons/fa";
 import AddProductForm from "./AddProductForm";
 import EditProductForm from "./EditProductForm";
 import { useProducts } from "../../../context/ProductsContext";
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  RefreshButton,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  DateTimeCell,
+  AvailabilityBadge,
+} from "../../components/DashboardUI";
 
 const ProductManagement = () => {
   // Get products from context instead of local state
@@ -41,22 +54,6 @@ const ProductManagement = () => {
     });
   };
 
-  // Helper function to format date with time
-  const formatDateTime = (dateString) => {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleString('en-US', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      });
-    } catch (error) {
-      return 'Invalid Date';
-    }
-  };
 
   // Convert context products to the format expected by this component
   const convertedProducts = contextProducts.map(product => ({
@@ -84,7 +81,7 @@ const ProductManagement = () => {
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
+        cancelButtonColor: '#5D4435',
         confirmButtonText: 'Yes, delete it!',
         cancelButtonText: 'Cancel',
       });
@@ -247,177 +244,176 @@ const ProductManagement = () => {
     );
   }
 
+  const busy = loading || contextLoading;
+  const isFirstLoad = busy && convertedProducts.length === 0;
+
+  const sizeLabel = (s) =>
+    s.size === 'none' ? 'Standard' : s.size.charAt(0).toUpperCase() + s.size.slice(1);
+
+  const renderSizes = (product) =>
+    product.sizes?.length ? (
+      <div className="flex flex-wrap gap-1">
+        {product.sizes.map((s, idx) => (
+          <span key={idx} className="badge-neutral whitespace-nowrap font-medium">
+            {sizeLabel(s)} <span className="ml-1 tabular-nums text-gray-900">${parseFloat(s.price).toFixed(2)}</span>
+          </span>
+        ))}
+      </div>
+    ) : (
+      <span className="text-gray-400">N/A</span>
+    );
+
+  const renderThumb = (product, size = "h-12 w-12") => {
+    const imageUrl = getImageUrl(product.image_url);
+    return imageUrl ? (
+      <img
+        src={imageUrl}
+        alt={product.name}
+        className={`${size} flex-shrink-0 rounded-xl border border-gray-100 object-cover`}
+        onError={(e) => {
+          console.error("Failed to load image:", imageUrl);
+          e.target.parentElement.innerHTML = '<span class="text-gray-400 text-xs">Image not found</span>';
+        }}
+      />
+    ) : (
+      <span className={`${size} flex flex-shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-400`} title="No image">
+        <HiPhotograph className="h-5 w-5" />
+      </span>
+    );
+  };
+
+  const renderActions = (product) => (
+    <div className="inline-flex items-center gap-2">
+      <button onClick={() => handleEdit(product.id)} className="btn-outline btn-sm" disabled={busy}>
+        <HiPencil className="h-3.5 w-3.5" />
+        Edit
+      </button>
+      <button onClick={() => handleDelete(product.id)} className="btn-danger btn-sm" disabled={busy}>
+        <HiTrash className="h-3.5 w-3.5" />
+        Delete
+      </button>
+    </div>
+  );
+
   // Main product list view
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2 text-black">Product Management</h1>
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-black">All Products ({filteredProducts.length})</h2>
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="ID Ascending">Sort by: ID Ascending</option>
-              <option value="ID Descending">Sort by: ID Descending</option>
-            </select>
-            <button
-              onClick={() => setShowAddNewDrink(true)}
-              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
-              disabled={loading || contextLoading}
-            >
-              Add New Product
-            </button>
-            <button
-              onClick={refreshData}
-              className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors duration-200"
-              disabled={loading || contextLoading}
-              title="Refresh product list"
-            >
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Products" icon={FaMugHot} count={isFirstLoad ? undefined : filteredProducts.length}>
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search products"
+        />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["ID Ascending", "ID Descending"]} />
+        <RefreshButton onClick={refreshData} loading={busy} />
+        <button onClick={() => setShowAddNewDrink(true)} className="btn-primary w-full sm:w-auto" disabled={busy}>
+          <HiPlus className="h-4 w-4" />
+          Add product
+        </button>
+      </PageHeader>
 
-      {(loading || contextLoading) ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-          <p className="text-gray-600">Loading products...</p>
-        </div>
-      ) : contextError ? (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <p className="text-red-500">Error: {contextError}</p>
-          <button 
-            onClick={refreshData} 
-            className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-          >
-            Retry
-          </button>
-        </div>
+      {contextError ? (
+        <ErrorState message={contextError} onRetry={refreshData} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={8} />
       ) : filteredProducts.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <p className="text-gray-600">
-            {convertedProducts.length === 0 ? "No products found. Add your first product!" : "No products match your search."}
-          </p>
-        </div>
+        <EmptyState
+          icon={FaMugHot}
+          title={convertedProducts.length === 0 ? "No products yet" : "No matching products"}
+          message={convertedProducts.length === 0 ? "Add your first drink to start selling." : "Try a different name."}
+        >
+          {convertedProducts.length === 0 && (
+            <button onClick={() => setShowAddNewDrink(true)} className="btn-primary">
+              <HiPlus className="h-4 w-4" />
+              Add your first product
+            </button>
+          )}
+        </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3 border border-gray-300 font-semibold">ID</th>
-                <th className="p-3 border border-gray-300 font-semibold">Name</th>
-                <th className="p-3 border border-gray-300 font-semibold">Category</th>
-                <th className="p-3 border border-gray-300 font-semibold">Image</th>
-                <th className="p-3 border border-gray-300 font-semibold">Sizes & Prices</th>
-                <th className="p-3 border border-gray-300 font-semibold">Toppings</th>
-                <th className="p-3 border border-gray-300 font-semibold">Available</th>
-                <th className="p-3 border border-gray-300 font-semibold">Created</th>
-                <th className="p-3 border border-gray-300 font-semibold">Updated</th>
-                <th className="p-3 border border-gray-300 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProducts.map((product) => {
-                const sizeText = product.sizes?.map((s) => 
-                  `${s.size === 'none' ? 'Standard' : s.size.charAt(0).toUpperCase() + s.size.slice(1)} - $${parseFloat(s.price).toFixed(2)}`
-                ).join(", ") || "N/A";
-                
-                const toppingsList = product.toppings?.map((t) => t.topping?.name).filter(Boolean) || [];
-                const toppingsText = toppingsList.length > 0 ? toppingsList.join(", ") : "None";
-                const shouldTruncateToppings = toppingsText.length > 30;
+        <>
+          {/* Table, large screens */}
+          <TableCard className={`hidden lg:block ${busy ? "opacity-60" : ""}`}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Sizes &amp; prices</th>
+                  <th>Toppings</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Updated</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProducts.map((product) => {
+                  const toppingsList = product.toppings?.map((t) => t.topping?.name).filter(Boolean) || [];
+                  const toppingsText = toppingsList.length > 0 ? toppingsList.join(", ") : "None";
 
-                const imageUrl = getImageUrl(product.image_url);
-
-                return (
-                  <tr key={product.id} className="hover:bg-gray-50">
-                    <td className="p-3 border border-gray-300 font-medium">{product.id}</td>
-                    <td className="p-3 border border-gray-300">{product.name}</td>
-                    <td className="p-3 border border-gray-300">{product.category?.name || product.category?.nameCategory || "N/A"}</td>
-                    <td className="p-3 border border-gray-300">
-                      {imageUrl ? (
-                        <img 
-                          src={imageUrl} 
-                          alt={product.name} 
-                          className="w-16 h-16 object-cover mx-auto rounded border"
-                          onError={(e) => {
-                            console.error("Failed to load image:", imageUrl);
-                            e.target.parentElement.innerHTML = '<span class="text-gray-400 text-sm">Image not found</span>';
-                          }}
-                        />
-                      ) : (
-                        <span className="text-gray-400 text-sm">No Image</span>
-                      )}
-                    </td>
-                    <td className="p-3 border border-gray-300 text-sm">{sizeText}</td>
-                    <td className="p-3 border border-gray-300 text-sm">
-                      {shouldTruncateToppings ? (
-                        <span 
+                  return (
+                    <tr key={product.id}>
+                      <td className="cell-id">#{product.id}</td>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          {renderThumb(product)}
+                          <span className="cell-strong max-w-[12rem] truncate" title={product.name}>
+                            {product.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {product.category?.name || product.category?.nameCategory || <span className="text-gray-400">N/A</span>}
+                      </td>
+                      <td className="min-w-[12rem]">{renderSizes(product)}</td>
+                      <td>
+                        <span
+                          className={`block max-w-[12rem] truncate ${toppingsList.length ? "" : "text-gray-400"}`}
                           title={toppingsText}
-                          className="cursor-help"
                         >
                           {truncateText(toppingsText, 30)}
                         </span>
-                      ) : (
-                        toppingsText
-                      )}
-                    </td>
-                    <td className="p-3 border border-gray-300">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        product.is_available 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {product.is_available ? 'Available' : 'Unavailable'}
-                      </span>
-                    </td>
-                    <td className="p-3 border border-gray-300 text-xs">
-                      <div className="whitespace-nowrap">
-                        {formatDateTime(product.created_at)}
-                      </div>
-                    </td>
-                    <td className="p-3 border border-gray-300 text-xs">
-                      <div className="whitespace-nowrap">
-                        {formatDateTime(product.updated_at)}
-                      </div>
-                    </td>
-                    <td className="p-3 border border-gray-300">
-                      <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleEdit(product.id)}
-                          className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200"
-                          disabled={loading || contextLoading}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(product.id)}
-                          className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors duration-200"
-                          disabled={loading || contextLoading}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </td>
+                      <td>
+                        <AvailabilityBadge available={product.is_available} />
+                      </td>
+                      <td>
+                        <DateTimeCell value={product.created_at} />
+                      </td>
+                      <td>
+                        <DateTimeCell value={product.updated_at} />
+                      </td>
+                      <td className="cell-actions">{renderActions(product)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCard>
+
+          {/* Cards, phones and tablets */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
+            {filteredProducts.map((product) => (
+              <div key={product.id} className="surface p-4">
+                <div className="flex items-start gap-3">
+                  {renderThumb(product, "h-16 w-16")}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="truncate font-semibold text-gray-900">{product.name}</h3>
+                      <AvailabilityBadge available={product.is_available} />
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      #{product.id} · {product.category?.name || product.category?.nameCategory || "No category"}
+                    </p>
+                    <div className="mt-2">{renderSizes(product)}</div>
+                  </div>
+                </div>
+                <div className="mt-3 border-t border-gray-100 pt-3 text-right">{renderActions(product)}</div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

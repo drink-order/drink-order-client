@@ -106,7 +106,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
   return (
     <div className="p-4">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-8">
+        <div className="surface p-6 sm:p-8">
           <div className="flex items-center justify-between mb-8">
             <h1 className="text-3xl font-bold text-gray-900">Add New Account</h1>
             <button
@@ -120,7 +120,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="name" className="field-label">
                   Full Name *
                 </label>
                 <input
@@ -129,7 +129,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                  className={`field py-3 text-base ${
                     validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
@@ -141,7 +141,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="email" className="field-label">
                   Email Address *
                 </label>
                 <input
@@ -150,7 +150,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                  className={`field py-3 text-base ${
                     validationErrors.email ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
@@ -162,7 +162,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               </div>
 
               <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="phone" className="field-label">
                   Phone Number
                 </label>
                 <input
@@ -171,7 +171,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter phone number (optional)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                  className={`field py-3 text-base ${
                     validationErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   disabled={loading}
@@ -184,14 +184,14 @@ const AddAccountForm = ({ onBack, onAdd }) => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="role" className="field-label">
                   Role *
                 </label>
                 <select
                   id="role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   disabled={loading}
                 >
                   <option value="user">User</option>
@@ -202,7 +202,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="password" className="field-label">
                   Password *
                 </label>
                 <input
@@ -211,7 +211,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter password (min. 6 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                  className={`field py-3 text-base ${
                     validationErrors.password ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
@@ -223,7 +223,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="confirmPassword" className="field-label">
                   Confirm Password *
                 </label>
                 <input
@@ -232,7 +232,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Confirm password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
+                  className="field py-3 text-base"
                   required
                   disabled={loading}
                 />
@@ -254,7 +254,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
 
             {/* Error Message */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4">
                 <p className="text-red-600 text-sm">{error}</p>
                 {error.includes("already been taken") && (
                   <p className="text-red-500 text-xs mt-1">
@@ -269,14 +269,14 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               <button 
                 type="button" 
                 onClick={onBack}
-                className="px-8 py-3 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-md transition-colors duration-200 text-base"
+                className="btn-outline btn-lg px-8"
                 disabled={loading}
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
-                className="px-8 py-3 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                className="btn-primary btn-lg px-8"
                 disabled={loading}
               >
                 {loading ? "Adding..." : "Add Account"}

@@ -12,7 +12,7 @@ export default function Removebtn({ id, onDelete }) {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
+      cancelButtonColor: '#5D4435',
       confirmButtonText: 'Yes, delete it!',
       cancelButtonText: 'Cancel',
     });

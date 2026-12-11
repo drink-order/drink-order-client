@@ -94,6 +94,104 @@ body {
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }
+
+  /* ---------- Dashboards (admin, shop owner, staff) ---------- */
+
+  .btn-sm {
+    @apply gap-1.5 rounded-lg px-3 py-1.5 text-xs;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700 active:scale-[0.98];
+  }
+  .btn-success {
+    @apply btn bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+  }
+  .icon-btn {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-primary-soft hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+
+  /* Side navigation */
+  .nav-item {
+    @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-600 transition-colors duration-200 hover:bg-primary-soft hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+  .nav-item-active {
+    @apply bg-primary text-secondary shadow-sm hover:bg-primary;
+  }
+
+  /* Tables */
+  .table-card {
+    @apply surface overflow-hidden;
+  }
+  .table-scroll {
+    @apply w-full overflow-x-auto;
+  }
+  .data-table {
+    @apply min-w-full border-collapse text-left text-sm text-gray-700;
+  }
+  .data-table thead th {
+    @apply whitespace-nowrap border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500;
+  }
+  .data-table tbody td {
+    @apply border-b border-gray-100 px-4 py-3 align-middle;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr {
+    @apply transition-colors duration-150 hover:bg-primary-soft;
+  }
+  .data-table .cell-id {
+    @apply whitespace-nowrap font-mono text-xs text-gray-500;
+  }
+  .data-table .cell-strong {
+    @apply font-semibold text-gray-900;
+  }
+  .data-table .cell-num {
+    @apply whitespace-nowrap text-right tabular-nums;
+  }
+  .data-table .cell-actions {
+    @apply whitespace-nowrap text-right;
+  }
+
+  /* Status badges */
+  .badge-success {
+    @apply badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200;
+  }
+  .badge-danger {
+    @apply badge bg-red-50 text-red-700 ring-1 ring-inset ring-red-200;
+  }
+  .badge-warning {
+    @apply badge bg-primary-soft text-primary-ink ring-1 ring-inset ring-primary-light;
+  }
+  .badge-info {
+    @apply badge bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200;
+  }
+  .badge-neutral {
+    @apply badge bg-gray-100 text-gray-700 ring-1 ring-inset ring-gray-200;
+  }
+  .badge-brand {
+    @apply badge bg-secondary text-white;
+  }
+
+  /* Loading and empty states */
+  .skeleton {
+    @apply animate-pulse rounded-md bg-gray-200;
+  }
+  .empty-state {
+    @apply surface flex flex-col items-center px-6 py-12 text-center;
+  }
+  .stat-card {
+    @apply surface p-5;
+  }
+  .stat-label {
+    @apply text-sm font-medium text-gray-500;
+  }
+  .stat-value {
+    @apply mt-1 text-2xl font-bold tabular-nums text-gray-900;
+  }
 }
 
 /* Tooltip CSS */

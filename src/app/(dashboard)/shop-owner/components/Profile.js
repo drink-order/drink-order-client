@@ -5,15 +5,11 @@ import SignOutButton from '../../../components/Signout';
 
 const Profile = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto py-8">
-        <UserProfile />
-        <div className="max-w-2xl mx-auto mt-8 p-4">
-          <div className="border-t pt-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Account Actions</h3>
-            <SignOutButton />
-          </div>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <UserProfile />
+      <div className="surface p-5 sm:p-6">
+        <h3 className="section-title mb-4">Account actions</h3>
+        <SignOutButton />
       </div>
     </div>
   );
