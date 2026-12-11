@@ -42,7 +42,7 @@ export default function StaffDashboard() {
       // Redirect to appropriate dashboard based on role
       if (user.role === "admin") {
         router.push("/admin");
-      } else if (user.role === "shopOwner") {
+      } else if (user.role === "shop_owner") {
         router.push("/shop-owner");
       } else {
         router.push("/");
@@ -84,7 +84,7 @@ export default function StaffDashboard() {
       greeting={`Hello, ${userName} 👋`}
       description={DESCRIPTIONS[activeTab]}
     >
-      <Suspense fallback={<TableSkeleton columns={8} />}>
+      <Suspense fallback={<TableSkeleton columns={7} />}>
         {activeTab === "received" && <ReceivedOrder />}
         {activeTab === "ready" && <ReadyToPickup />}
         {activeTab === "completed" && <Completed />}

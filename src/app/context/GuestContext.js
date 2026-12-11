@@ -8,6 +8,7 @@ import {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
+import { clearGuestStorage, expireGuestSession, guestSessionExpiredEvent, handleGuestSessionResponse } from "../../utils/guestSession";
 
 const GuestContext = createContext(undefined);
 
@@ -17,18 +18,7 @@ export function GuestProvider({ children }) {
   const { logout } = useAuth();
 
   const clearGuestSession = useCallback(() => {
-    const guestToken = localStorage.getItem("guest_token");
-    if (guestToken && localStorage.getItem("auth_token") === guestToken) {
-      localStorage.removeItem("auth_token");
-      localStorage.removeItem("table_number");
-      localStorage.removeItem("session_id");
-      localStorage.removeItem("user_role");
-    }
-    localStorage.removeItem("guest_token");
-    localStorage.removeItem("guest_session_id");
-    localStorage.removeItem("guest_table_number");
-    localStorage.removeItem("guest_expires_at");
-    localStorage.removeItem("guest_user");
+    clearGuestStorage();
     setGuestSession(null);
   }, []);
 
@@ -52,12 +42,12 @@ export function GuestProvider({ children }) {
       const now = new Date();
       
       if (Number.isNaN(expireDate.getTime()) || expireDate <= now) {
-        // Session expired - clear localStorage
-        clearGuestSession();
+        if (!expireGuestSession(token)) clearGuestSession();
         return null;
       }
 
       const sessionData = { token, sessionId, tableNumber, expiresAt };
+      setGuestSession(sessionData);
 
       // Verify that this token still belongs to the saved table session.
       try {
@@ -78,17 +68,25 @@ export function GuestProvider({ children }) {
 
         if (response.ok) {
           const verified = await response.json();
+          if (localStorage.getItem("guest_token") !== token) return null;
           if (verified.session_id !== sessionId ||
               String(verified.table_number) !== String(tableNumber)) {
             clearGuestSession();
             return null;
           }
-          setGuestSession(sessionData);
-          return sessionData;
+          const verifiedSession = { ...sessionData, expiresAt: verified.expires_at };
+          if (Date.parse(verifiedSession.expiresAt) <= Date.now()) {
+            if (!expireGuestSession(token)) clearGuestSession();
+            return null;
+          }
+          localStorage.setItem("guest_expires_at", verifiedSession.expiresAt);
+          setGuestSession(verifiedSession);
+          return verifiedSession;
         }
 
         if (response.status === 401 || response.status === 403) {
-          clearGuestSession();
+          if (await handleGuestSessionResponse(response, token)) return null;
+          if (localStorage.getItem("guest_token") === token) clearGuestSession();
           return null;
         }
 
@@ -107,6 +105,26 @@ export function GuestProvider({ children }) {
       return null;
     }
   }, [clearGuestSession]);
+
+  useEffect(() => {
+    const handleExpiry = () => setGuestSession(null);
+    window.addEventListener(guestSessionExpiredEvent, handleExpiry);
+    return () => window.removeEventListener(guestSessionExpiredEvent, handleExpiry);
+  }, []);
+
+  useEffect(() => {
+    if (!guestSession) return;
+    const checkExpiry = () => {
+      if (Date.parse(guestSession.expiresAt) <= Date.now()) expireGuestSession(guestSession.token);
+    };
+    const delay = Math.max(0, Date.parse(guestSession.expiresAt) - Date.now());
+    const timeout = setTimeout(checkExpiry, delay);
+    document.addEventListener("visibilitychange", checkExpiry);
+    return () => {
+      clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", checkExpiry);
+    };
+  }, [guestSession]);
 
   // Initialize guest session check
   useEffect(() => {
@@ -164,6 +182,7 @@ export function GuestProvider({ children }) {
       });
 
       if (!response.ok) {
+        await handleGuestSessionResponse(response, guestSession.token);
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to place order");
       }
@@ -192,6 +211,7 @@ export function GuestProvider({ children }) {
       );
 
       if (!response.ok) {
+        await handleGuestSessionResponse(response, guestSession.token);
         throw new Error("Failed to fetch session orders");
       }
 

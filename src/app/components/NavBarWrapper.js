@@ -9,7 +9,7 @@ export default function NavBarWrapper() {
   const [isDrinkDetailsOpen, setIsDrinkDetailsOpen] = useState(false);
   
   // Routes where navbar should be shown
-  const showRoutes = ["/", "/order", "/notification", "/account", "/OrderSuc"];
+  const showRoutes = ["/", "/order", "/notification", "/account", "/OrderSuc", "/cart"];
   const isShowRoute = showRoutes.includes(pathname);
 
   // Reset drink details state when navigating to different pages

@@ -16,7 +16,7 @@ import {
   EmptyState,
   ErrorState,
   DateTimeCell,
-  AvailabilityBadge,
+  AvailabilityToggle,
 } from "../../components/DashboardUI";
 
 const ProductManagement = () => {
@@ -34,12 +34,15 @@ const ProductManagement = () => {
   const [showEditProduct, setShowEditProduct] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [availabilityUpdate, setAvailabilityUpdate] = useState(null);
 
   // Helper function to fix image URLs
   const getImageUrl = (imageUrl) => {
     if (!imageUrl) return null;
     if (imageUrl.startsWith('http')) return imageUrl;
-    return `http://localhost:8000${imageUrl}`;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl?.startsWith("http")) return imageUrl;
+    return new URL(imageUrl, new URL(apiUrl).origin).href;
   };
 
   // Helper function to sort products
@@ -64,13 +67,50 @@ const ProductManagement = () => {
     sizes: product.sizes,
     toppings: product.toppings,
     category: product.category,
-    is_available: product.isAvailable,
+    is_available: availabilityUpdate?.id === product.id ? availabilityUpdate.available : product.isAvailable,
     created_at: product.created_at || new Date().toISOString(),
     updated_at: product.updated_at || new Date().toISOString()
   }));
 
   const handleSortChange = (e) => {
     setSortOption(e.target.value);
+  };
+
+  const toggleAvailability = async (product) => {
+    const available = !product.is_available;
+    setAvailabilityUpdate({ id: product.id, available });
+
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) throw new Error("Authentication token not found");
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${product.id}`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ is_available: available }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Failed to update product availability");
+      }
+
+      await refreshData();
+    } catch (error) {
+      Swal.fire({
+        title: "Product availability update failed",
+        text: error.message,
+        icon: "error",
+        confirmButtonColor: "#5D4435",
+      });
+    } finally {
+      setAvailabilityUpdate(null);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -244,7 +284,7 @@ const ProductManagement = () => {
     );
   }
 
-  const busy = loading || contextLoading;
+  const busy = loading || contextLoading || availabilityUpdate !== null;
   const isFirstLoad = busy && convertedProducts.length === 0;
 
   const sizeLabel = (s) =>
@@ -281,6 +321,15 @@ const ProductManagement = () => {
       </span>
     );
   };
+
+  const renderAvailability = (product) => (
+    <AvailabilityToggle
+      available={Boolean(product.is_available)}
+      name={product.name}
+      onToggle={() => toggleAvailability(product)}
+      disabled={busy}
+    />
+  );
 
   const renderActions = (product) => (
     <div className="inline-flex items-center gap-2">
@@ -376,7 +425,7 @@ const ProductManagement = () => {
                         </span>
                       </td>
                       <td>
-                        <AvailabilityBadge available={product.is_available} />
+                        {renderAvailability(product)}
                       </td>
                       <td>
                         <DateTimeCell value={product.created_at} />
@@ -401,7 +450,7 @@ const ProductManagement = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="truncate font-semibold text-gray-900">{product.name}</h3>
-                      <AvailabilityBadge available={product.is_available} />
+                      {renderAvailability(product)}
                     </div>
                     <p className="text-xs text-gray-500">
                       #{product.id} · {product.category?.name || product.category?.nameCategory || "No category"}

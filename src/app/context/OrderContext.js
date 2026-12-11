@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { handleGuestSessionResponse } from '../../utils/guestSession';
 
 const OrderContext = createContext();
 
@@ -33,6 +34,7 @@ export const OrderProvider = ({ children }) => {
         credentials: "include",
       });
 
+      if (await handleGuestSessionResponse(response, token)) return [];
       if (!response.ok) {
         throw new Error('Failed to fetch orders');
       }
@@ -71,6 +73,7 @@ export const OrderProvider = ({ children }) => {
         credentials: "include",
       });
 
+      if (await handleGuestSessionResponse(response, token)) return null;
       if (!response.ok) {
         if (response.status === 404) {
           throw new Error('Order not found');

@@ -3,35 +3,56 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import SuccessAnimate from '../components/SuccessAnimate';
+import CancelOrderButton from '../components/CancelOrderButton';
+import { HiX } from 'react-icons/hi';
+import { getSizeLabel } from '../../utils/cart';
+import { handleGuestSessionResponse, unauthenticatedPath } from '../../utils/guestSession';
 import { useAuth } from '../context/AuthContext';
 import { useNotificationContext } from '../context/NotificationContext';
+
+const orderSteps = [
+  { status: "preparing", label: "Received / Preparing", heading: "Order received" },
+  { status: "ready_for_pickup", label: "Ready for pickup", heading: "Ready for pickup" },
+  { status: "completed", label: "Picked up", heading: "Order picked up" },
+];
+
+const isTerminalStatus = status => status === "completed" || status === "cancelled";
 
 const OrderSucContent = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { refreshData } = useNotificationContext(); // Use unified refresh
   const orderId = searchParams.get('orderId');
-  const [order, setOrder] = useState(null);
+  const [loadedOrder, setOrder] = useState(null);
+  const order = String(loadedOrder?.id) === orderId ? loadedOrder : null;
+  const terminal = isTerminalStatus(order?.order_status);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!orderId) {
-      setError('Invalid order ID');
-      setLoading(false);
+    if (authLoading) return;
+    if (!user) {
+      router.replace(unauthenticatedPath());
       return;
     }
 
-    if (!user) {
-      router.push('/sign-in');
+    if (!orderId) {
+      setError("Invalid order ID");
+      setLoading(false);
       return;
     }
+    if (terminal) return;
+
+    const controller = new AbortController();
+    let timer;
+    let finished = false;
+    setError(null);
+    setLoading(true);
 
     const fetchOrderDetails = async () => {
       try {
         const token = localStorage.getItem("auth_token");
-        
         const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${orderId}`, {
           headers: {
             Authorization: token ? `Bearer ${token}` : "",
@@ -39,45 +60,49 @@ const OrderSucContent = () => {
             "Content-Type": "application/json",
           },
           credentials: "include",
+          signal: controller.signal,
         });
 
+        if (await handleGuestSessionResponse(response, token)) {
+          finished = true;
+          return;
+        }
         if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error('Order not found');
-          }
-          throw new Error('Failed to fetch order details');
+          if (response.status === 404) throw new Error("Order not found");
+          throw new Error("Failed to fetch order details");
         }
 
         const data = await response.json();
-        setOrder(data.order);
+        if (controller.signal.aborted) return;
+        finished = isTerminalStatus(data.order.order_status);
+        setOrder(current => current?.id === data.order.id && isTerminalStatus(current.order_status)
+          ? current
+          : data.order);
+        setError(null);
+        if (finished) void refreshData();
       } catch (error) {
-        console.error('Error fetching order:', error);
-        setError(error.message);
+        if (!controller.signal.aborted) setError(error.message);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          if (!finished) timer = setTimeout(fetchOrderDetails, 15000);
+        }
       }
     };
 
-    fetchOrderDetails();
-    
-    // OPTIMIZED: Use unified polling refresh instead of separate polling
-    // Poll for order status updates every 15 seconds (less frequent than notifications)
-    const interval = setInterval(() => {
-      fetchOrderDetails();
-      refreshData(); // Also refresh unified data
-    }, 15000);
-    
-    return () => clearInterval(interval);
-  }, [orderId, user, router, refreshData]);
-
-  // ... rest of your existing OrderSuc component logic stays the same ...
-  // (keeping all the helper functions, UI rendering, etc.)
+    void fetchOrderDetails();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [authLoading, orderId, user, router, terminal, refreshData]);
 
   const getStatusColor = (status) => {
     switch (status) {
       case 'preparing': return 'text-orange-600 bg-orange-50';
       case 'ready_for_pickup': return 'text-green-600 bg-green-50';
       case 'completed': return 'text-blue-600 bg-blue-50';
+      case 'cancelled': return 'text-red-700 bg-red-50';
       default: return 'text-gray-600 bg-gray-50';
     }
   };
@@ -87,6 +112,7 @@ const OrderSucContent = () => {
       case 'preparing': return 'Your order is being prepared';
       case 'ready_for_pickup': return 'Your order is ready for pickup!';
       case 'completed': return 'Order completed';
+      case 'cancelled': return 'This order was cancelled';
       default: return 'Processing your order';
     }
   };
@@ -124,7 +150,7 @@ const OrderSucContent = () => {
     });
   };
 
-  if (loading) {
+  if (authLoading || !user || (!order && (loading || !error))) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center pb-16">
         <div className="text-center" role="status" aria-live="polite">
@@ -135,7 +161,7 @@ const OrderSucContent = () => {
     );
   }
 
-  if (error) {
+  if (!order && error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 pb-16">
         <div className="surface w-full max-w-sm p-6 text-center" role="alert">
@@ -157,22 +183,30 @@ const OrderSucContent = () => {
     );
   }
 
+  const handleCancelled = (cancelledOrder) => {
+    setOrder(current => current?.id === cancelledOrder.id ? cancelledOrder : current);
+  };
+
   const orderItems = getOrderItems(order);
+  const currentStep = orderSteps.findIndex(step => step.status === order.order_status);
+  const cancelled = order.order_status === "cancelled";
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
       <div className="max-w-md mx-auto">
-        <SuccessAnimate />
+        {order.order_status === "preparing" && <SuccessAnimate />}
         
         <div className="surface p-5 mb-5">
           <div className="text-center mb-5">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary">
-              <svg className="h-8 w-8 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full ${cancelled ? "bg-red-100" : "bg-primary"}`}>
+              {cancelled ? <HiX className="h-8 w-8 text-red-700" aria-hidden="true" /> : <svg className="h-8 w-8 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-              </svg>
+              </svg>}
             </div>
-            <h2 className="page-title text-xl mb-1">Order Confirmed!</h2>
-            <p className="text-gray-500">Order ID: #{order.id}</p>
+            <h1 className="page-title text-xl mb-1">
+              {cancelled ? "Order cancelled" : orderSteps[currentStep]?.heading || "Order status"}
+            </h1>
+            <p className="text-gray-500">{order.order_number}</p>
             {order.customer_name && (
               <p className="text-sm text-gray-500 mt-1">Customer: {order.customer_name}</p>
             )}
@@ -197,6 +231,21 @@ const OrderSucContent = () => {
             )}
           </div>
 
+          {currentStep >= 0 && (
+            <ol aria-label="Order progress" className="mb-5 grid grid-cols-3 gap-2 text-center text-xs">
+              {orderSteps.map((step, index) => (
+                <li
+                  key={step.status}
+                  aria-current={index === currentStep ? "step" : undefined}
+                  className={index <= currentStep ? "font-semibold text-secondary" : "text-gray-500"}
+                >
+                  <div className={`mb-2 h-1 rounded-full ${index <= currentStep ? "bg-primary" : "bg-gray-200"}`} />
+                  {step.label}
+                </li>
+              ))}
+            </ol>
+          )}
+
           <div className="space-y-3 mb-5">
             <h3 className="font-semibold text-gray-900">Your Order</h3>
             {orderItems.map((item, index) => {
@@ -216,11 +265,11 @@ const OrderSucContent = () => {
                         </span>
                       </div>
                       <div className="text-sm text-gray-600 space-y-1">
-                        <p>Size: <span className="font-medium capitalize">{size}</span></p>
+                        <p>Size: <span className="font-medium capitalize">{getSizeLabel(size)}</span></p>
                         
                         {item.sugar_level && (
                           <p>Sugar Level: <span className="font-medium">
-                            {getSugarLevelDisplay(item.sugar_level)}
+                            {getSugarLevelDisplay(item.sugar_level)} ({item.sugar_level})
                           </span></p>
                         )}
                         
@@ -263,6 +312,7 @@ const OrderSucContent = () => {
         </div>
 
         <div className="space-y-3 mb-8">
+          {order.order_status === "preparing" && <CancelOrderButton key={order.id} orderId={order.id} onCancelled={handleCancelled} />}
           {order.order_status === 'ready_for_pickup' && (
             <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-center">
               <div className="flex items-center justify-center mb-2">

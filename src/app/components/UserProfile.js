@@ -15,7 +15,7 @@ const UserProfile = () => {
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [showPasswordSection, setShowPasswordSection] = useState(false);
-  const { user, updateUser } = useAuth();
+  const { user, setAuthenticatedSession } = useAuth();
   const router = useRouter();
 
   // Check if user is guest
@@ -125,8 +125,8 @@ const UserProfile = () => {
         return;
       }
       
-      if (newPassword.length < 6) {
-        setError("New password must be at least 6 characters long.");
+      if (newPassword.length < 8) {
+        setError("New password must be at least 8 characters long.");
         return;
       }
       
@@ -182,8 +182,8 @@ const UserProfile = () => {
       const updatedData = await res.json();
       
       // Update the auth context with new user data
-      if (updateUser) {
-        updateUser(updatedData.user);
+      if (localStorage.getItem("auth_token") === token) {
+        setAuthenticatedSession(token, updatedData.user);
       }
       
       setSuccess("Profile updated successfully!");
@@ -408,7 +408,7 @@ const UserProfile = () => {
                   <input
                     type="password"
                     id="newPassword"
-                    placeholder="Enter new password (min. 6 characters)"
+                    placeholder="Enter new password (min. 8 characters)"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="field"

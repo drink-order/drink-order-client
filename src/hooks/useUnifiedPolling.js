@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { handleGuestSessionResponse } from '../utils/guestSession';
 
 /**
  * Unified polling manager that coordinates all real-time updates
@@ -17,6 +18,10 @@ const useUnifiedPolling = ({
   const [error, setError] = useState(null);
   
   const intervalRef = useRef(null);
+  const unreadCountRef = useRef(0);
+  const activeOrderRef = useRef(null);
+  const lastToken = useRef(null);
+  const requestId = useRef(0);
   const lastNotificationCheck = useRef(null);
   const knownNotificationIds = useRef(new Set());
   const isInitialLoad = useRef(true);
@@ -24,57 +29,83 @@ const useUnifiedPolling = ({
   // Unified fetch function that gets both notifications and orders efficiently
   const fetchUpdates = useCallback(async () => {
     if (!user) return;
-    
+
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
+
+    const id = ++requestId.current;
+    const isCurrent = () => id === requestId.current && localStorage.getItem('auth_token') === token;
+    const updateUnreadCount = count => {
+      unreadCountRef.current = count;
+      setUnreadCount(count);
+    };
+
+    if (lastToken.current !== token) {
+      lastToken.current = token;
+      isInitialLoad.current = true;
+      knownNotificationIds.current.clear();
+      activeOrderRef.current = null;
+      setActiveOrder(null);
+      setNotifications([]);
+      updateUnreadCount(0);
+    }
+
     try {
       setLoading(true);
       setError(null);
-
-      const token = localStorage.getItem('auth_token');
-      if (!token) return;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      };
 
       // Use Promise.all for parallel requests to optimize speed
       const requests = [
         // Lightweight notification count check
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/notifications/unread-count`, {
           headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            ...headers,
             'Cache-Control': 'no-cache',
             'Pragma': 'no-cache'
           },
+          credentials: 'include',
         }),
         // Orders for FloatingOrderButton
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?active=1&limit=5`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
+          headers,
+          credentials: 'include',
         })
       ];
 
-      const [notificationResponse, ordersResponse] = await Promise.all(requests);
+      const [notificationResponse, ordersResponse] = await Promise.all(requests.map(async request => {
+        const response = await request;
+        await handleGuestSessionResponse(response, token);
+        return response;
+      }));
+      if (!isCurrent()) return;
 
       // Handle notification response
       if (notificationResponse.ok) {
         const notificationData = await notificationResponse.json();
+        if (!isCurrent()) return;
         const newUnreadCount = notificationData.unread_count || 0;
         
         // Only fetch full notifications if count changed or first load
-        if (newUnreadCount !== unreadCount || isInitialLoad.current) {
+        if (newUnreadCount !== unreadCountRef.current || isInitialLoad.current) {
           // Fetch full notification data only when needed
           try {
             const fullNotificationsResponse = await fetch(
               `${process.env.NEXT_PUBLIC_API_URL}/notifications/latest?limit=20`, 
               {
-                headers: {
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json',
-                },
+                headers,
+                credentials: 'include',
               }
             );
             
+            if (await handleGuestSessionResponse(fullNotificationsResponse, token) || !isCurrent()) return;
             if (fullNotificationsResponse.ok) {
               const fullData = await fullNotificationsResponse.json();
+              if (!isCurrent()) return;
               
               // Check for new notifications to trigger popups
               if (!isInitialLoad.current && fullData.notifications) {
@@ -99,20 +130,22 @@ const useUnifiedPolling = ({
               }
               
               setNotifications(fullData.notifications || []);
-              setUnreadCount(fullData.unread_count || 0);
+              updateUnreadCount(fullData.unread_count || 0);
+              isInitialLoad.current = false;
             }
           } catch (err) {
+            if (!isCurrent()) return;
             console.warn('Failed to fetch full notifications:', err);
-            setUnreadCount(newUnreadCount);
           }
         } else {
-          setUnreadCount(newUnreadCount);
+          updateUnreadCount(newUnreadCount);
         }
       }
 
       // Handle orders response
       if (ordersResponse.ok) {
         const ordersData = await ordersResponse.json();
+        if (!isCurrent()) return;
         const orders = ordersData.orders || [];
         
         // Find active order for FloatingOrderButton
@@ -120,34 +153,36 @@ const useUnifiedPolling = ({
           order.order_status === 'preparing' || order.order_status === 'ready_for_pickup'
         );
         
-        if (activeOrderFound && (!activeOrder || activeOrderFound.id !== activeOrder.id)) {
-          setActiveOrder(activeOrderFound);
-          if (onOrderUpdate) {
-            onOrderUpdate(activeOrderFound);
-          }
-        } else if (!activeOrderFound && activeOrder) {
-          setActiveOrder(null);
-          if (onOrderUpdate) {
-            onOrderUpdate(null);
-          }
+        const previousOrder = activeOrderRef.current;
+        if (activeOrderFound?.id !== previousOrder?.id ||
+            activeOrderFound?.order_status !== previousOrder?.order_status) {
+          const nextOrder = activeOrderFound || null;
+          activeOrderRef.current = nextOrder;
+          setActiveOrder(nextOrder);
+          onOrderUpdate?.(nextOrder);
         }
       }
 
       lastNotificationCheck.current = new Date().toISOString();
-      isInitialLoad.current = false;
 
     } catch (err) {
-      console.error('Unified polling error:', err);
-      setError(err.message);
+      if (isCurrent()) {
+        console.error('Unified polling error:', err);
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [user, unreadCount, activeOrder, onNotificationUpdate, onOrderUpdate]);
+  }, [user, onNotificationUpdate, onOrderUpdate]);
 
   // Smart polling that adapts to page visibility
   useEffect(() => {
     if (!user) {
       // Clear data when no user
+      lastToken.current = null;
+      unreadCountRef.current = 0;
+      activeOrderRef.current = null;
+      setLoading(false);
       setNotifications([]);
       setUnreadCount(0);
       setActiveOrder(null);
@@ -197,6 +232,7 @@ const useUnifiedPolling = ({
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };

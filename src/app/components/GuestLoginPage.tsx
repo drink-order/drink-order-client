@@ -98,7 +98,6 @@ const GuestLogin = () => {
       }
 
       const authData = await res.json();
-      console.log('Authentication successful:', authData);
 
       // Store authentication data
       setAuthenticatedSession(authData.token, authData.user);

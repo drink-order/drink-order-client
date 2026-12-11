@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { FaUsers, FaMugHot, FaCheckCircle, FaDollarSign } from "react-icons/fa";
 import { HiChartPie } from "react-icons/hi";
-import { PageHeader, ErrorState, OrderStatusBadge } from "../../components/DashboardUI";
+import { PageHeader, EmptyState, ErrorState, OrderStatusBadge } from "../../components/DashboardUI";
 
 const Overview = () => {
   const [dashboardData, setDashboardData] = useState({
@@ -20,6 +20,7 @@ const Overview = () => {
   const [singleDate, setSingleDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Helper function to get period label
   const getPeriodLabel = () => {
@@ -35,6 +36,7 @@ const Overview = () => {
   };
 
   useEffect(() => {
+   const controller = new AbortController();
    const fetchDashboardData = async () => {
      try {
        setLoading(true);
@@ -69,6 +71,7 @@ const Overview = () => {
            "Content-Type": "application/json",
          },
          credentials: "include",
+         signal: controller.signal,
        });
 
        if (!res.ok) {
@@ -76,12 +79,13 @@ const Overview = () => {
        }
 
        const data = await res.json();
-       setDashboardData(data);
+       if (!controller.signal.aborted) setDashboardData(data);
      } catch (error) {
+       if (controller.signal.aborted) return;
        console.error("Error fetching dashboard data:", error);
        setError(error.message);
      } finally {
-       setLoading(false);
+       if (!controller.signal.aborted) setLoading(false);
      }
    };
 
@@ -97,9 +101,16 @@ const Overview = () => {
 
 
     fetchDashboardData();
-  }, [timeFrame, startDate, endDate, singleDate]); // Dependencies remain the same
+    return () => controller.abort();
+  }, [timeFrame, startDate, endDate, singleDate, retryCount]);
 
   const periodLabel = timeFrame === 'all' ? 'All time' : getPeriodLabel();
+
+  const dailyRevenue = dashboardData.chart_data.orders_by_date;
+  const maxDailyRevenue = dailyRevenue.reduce((max, day) => Math.max(max, Number(day.revenue)), 0);
+  const completedOrders = Number(dashboardData.orders.completed);
+  const totalRevenue = Number(dashboardData.revenue.total || 0);
+  const averageOrderValue = completedOrders > 0 ? totalRevenue / completedOrders : 0;
 
   const stats = [
     {
@@ -122,10 +133,16 @@ const Overview = () => {
     },
     {
       label: "Revenue",
-      value: `$${Number(dashboardData.revenue.total || 0).toFixed(2)}`,
+      value: `$${totalRevenue.toFixed(2)}`,
       note: periodLabel,
       icon: FaDollarSign,
       highlight: true,
+    },
+    {
+      label: "Average order value",
+      value: `$${averageOrderValue.toFixed(2)}`,
+      note: periodLabel,
+      icon: FaDollarSign,
     },
   ];
 
@@ -189,11 +206,11 @@ const Overview = () => {
       )}
 
       {error ? (
-        <ErrorState message={`Error: ${error}`} />
+        <ErrorState message={`Error: ${error}`} onRetry={() => setRetryCount((count) => count + 1)} />
       ) : (
         <>
           {/* Main Stats Grid */}
-          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {stats.map(({ label, value, note, icon: Icon, highlight }) => (
               <div key={label} className={`stat-card ${highlight ? "border-primary-light bg-primary-soft" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -212,6 +229,33 @@ const Overview = () => {
                 <p className="mt-2 truncate text-xs text-gray-500">{note}</p>
               </div>
             ))}
+          </div>
+
+          <div className="surface mb-6 p-5">
+            <h3 className="section-title mb-4">Daily revenue</h3>
+            {loading ? (
+              <span className="skeleton block h-44 w-full" />
+            ) : dailyRevenue.length > 0 ? (
+              <div className="overflow-x-auto">
+                <div className="flex w-max min-w-full gap-3 pb-2">
+                  {dailyRevenue.map(({ date, count, revenue }) => (
+                    <div key={date} className="w-20 flex-none text-center text-xs tabular-nums text-gray-600">
+                      <p className="font-medium text-secondary">${Number(revenue).toFixed(2)}</p>
+                      <div className="mt-1 flex h-32 items-end border-b border-gray-200" aria-hidden="true">
+                        <div
+                          className="w-full rounded-t-md bg-primary"
+                          style={{ height: `${maxDailyRevenue > 0 ? Number(revenue) / maxDailyRevenue * 100 : 0}%` }}
+                        />
+                      </div>
+                      <time dateTime={date} className="mt-1 block">{date}</time>
+                      <p>{count} {Number(count) === 1 ? "order" : "orders"}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <EmptyState title="No orders in this period" />
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -257,8 +301,8 @@ const Overview = () => {
                   {dashboardData.recent_orders.map((order) => (
                     <li key={order.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="min-w-0">
-                        <p className="font-medium text-gray-900">Order #{order.id}</p>
-                        <p className="truncate text-sm text-gray-500">{order.user?.name || 'Guest'}</p>
+                        <p className="font-medium text-gray-900">Order {order.order_number || 'N/A'}</p>
+                        <p className="truncate text-sm text-gray-500">{order.customer_name || 'Guest'}</p>
                       </div>
                       <div className="flex flex-shrink-0 flex-col items-end gap-1">
                         <span className="font-semibold tabular-nums text-gray-900">${order.total_price}</span>

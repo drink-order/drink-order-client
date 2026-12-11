@@ -48,7 +48,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
     if (product.image_url) {
       const imageUrl = product.image_url.startsWith('http') 
         ? product.image_url 
-        : `http://localhost:8000${product.image_url}`;
+        : new URL(product.image_url, new URL(process.env.NEXT_PUBLIC_API_URL).origin).href;
       setCurrentImageUrl(imageUrl);
     }
 

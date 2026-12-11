@@ -170,7 +170,7 @@ const FloatingOrderButton = () => {
   }, [isDragging, dragStart, position, hasBeenDragged]);
 
   const handleNavigateToOrderStatus = () => {
-    if (activeOrder && !hasBeenDragged) {
+    if (activeOrder) {
       router.push(`/OrderSuc?orderId=${activeOrder.id}&status=${activeOrder.order_status}`);
     }
   };
@@ -180,6 +180,7 @@ const FloatingOrderButton = () => {
       case 'preparing': return 'Preparing';
       case 'ready_for_pickup': return 'Ready';
       case 'completed': return 'Completed';
+      case 'cancelled': return 'Cancelled';
       default: return 'View Status';
     }
   };
@@ -188,16 +189,10 @@ const FloatingOrderButton = () => {
     switch (status) {
       case 'preparing': return 'bg-orange-500 hover:bg-orange-600';
       case 'ready_for_pickup': return 'bg-green-500 hover:bg-green-600';
+      case 'cancelled': return 'bg-red-600 hover:bg-red-700';
       default: return 'bg-secondary hover:bg-secondary-dark';
     }
   };
-
-  // Debug logging (remove in production)
-  console.log('FloatingOrderButton Debug:', { 
-    user: !!user, 
-    activeOrder, 
-    position 
-  });
 
   // Don't show if no user, no active order, or position not set
   if (!user || !activeOrder || position.x === null) {
@@ -207,6 +202,16 @@ const FloatingOrderButton = () => {
   return (
     <div
       ref={buttonRef}
+      role="button"
+      tabIndex={0}
+      aria-label={`View order ${activeOrder.order_number}, ${getStatusText(activeOrder.order_status)}`}
+      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleNavigateToOrderStatus();
+        }
+      }}
       style={{
         position: 'fixed',
         left: `${position.x}px`,
@@ -249,7 +254,7 @@ const FloatingOrderButton = () => {
           
           {/* Order ID */}
           <span className="text-xs opacity-75">
-            #{activeOrder.id}
+            {activeOrder.order_number}
           </span>
         </div>
       </div>

@@ -5,48 +5,33 @@ import { AiOutlineSearch } from 'react-icons/ai';
 import Card from "./card";
 
 const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onCategoryChange }) => {
-  const [activeSearch, setActiveSearch] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
 
   const handleCategoryClick = useCallback((categoryIndex) => {
     onCategoryChange(categoryIndex);
-    setActiveSearch([]);
     setSearchTerm("");
   }, [onCategoryChange]);
 
   const handleSearch = useCallback((e) => {
-    const value = e.target.value;
-    setSearchTerm(value);
-    
-    if (value === '') {
-      setActiveSearch([]);
-      return;
-    }
-    
-    const searchValue = value.toLowerCase();
-    const activeCategoryId = categories[activeCategory]?.id;
-    const filtered = activeCategoryId === -1
-      ? drinks.filter(drink => drink.title.toLowerCase().includes(searchValue))
-      : drinks.filter(drink => drink.categoryId === activeCategoryId && drink.title.toLowerCase().includes(searchValue));
-    setActiveSearch(filtered.slice(0, 12));
-  }, [drinks, categories, activeCategory]);
+    setSearchTerm(e.target.value);
+  }, []);
 
   const clearSearch = useCallback(() => {
     setSearchTerm("");
-    setActiveSearch([]);
   }, []);
 
   // Memoize filtered drinks to prevent recalculation on every render
   const filteredDrinks = useMemo(() => {
     const activeCategoryId = categories[activeCategory]?.id;
-    let filtered = activeSearch.length > 0
-      ? activeSearch
+    const searchValue = searchTerm.toLowerCase();
+    const filtered = searchTerm
+      ? drinks.filter(drink => drink.title.toLowerCase().includes(searchValue))
       : activeCategoryId === -1
-        ? drinks
+        ? [...drinks]
         : drinks.filter(drink => drink.categoryId === activeCategoryId);
 
     return filtered.sort((a, b) => a.title.localeCompare(b.title));
-  }, [drinks, categories, activeCategory, activeSearch]);
+  }, [drinks, categories, activeCategory, searchTerm]);
 
   // Loading is handled by the menu page; here no data means the menu is empty
   if (!drinks.length || !categories.length) {
@@ -88,8 +73,8 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
         
         {searchTerm && (
           <p className="mt-2 text-sm text-gray-500" aria-live="polite">
-            {activeSearch.length > 0 
-              ? `Found ${activeSearch.length} drink${activeSearch.length !== 1 ? "s" : ""}`
+            {filteredDrinks.length > 0
+              ? `Found ${filteredDrinks.length} drink${filteredDrinks.length !== 1 ? "s" : ""}`
               : 'No drinks found'
             }
           </p>
@@ -152,7 +137,7 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
             <h3 className="section-title mb-1">No drinks found</h3>
             <p className="text-sm text-gray-500">
               {searchTerm 
-                ? `No drinks match "${searchTerm}" in this category`
+                ? `No drinks match "${searchTerm}"`
                 : "No drinks available in this category"
               }
             </p>
