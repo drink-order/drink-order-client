@@ -1,9 +1,20 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { HiSearch, HiPlus, HiPencil, HiTrash } from "react-icons/hi";
+import { HiPlus, HiPencil, HiTrash, HiUsers } from "react-icons/hi";
 import AddStaffForm from "./AddStaffForm";
 import EditStaffForm from "./EditStaffForm";
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  DateTimeCell,
+  RoleBadge,
+} from "../../components/DashboardUI";
 
 const StaffManagement = () => {
   const [staff, setStaff] = useState([]);
@@ -12,7 +23,7 @@ const StaffManagement = () => {
   const [showAddNewStaff, setShowAddNewStaff] = useState(false);
   const [showEditStaff, setShowEditStaff] = useState(false);
   const [editStaff, setEditStaff] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // true so the first paint shows the loading rows, not "no data"
   const [error, setError] = useState(null);
 
   // Helper function to sort staff
@@ -126,7 +137,7 @@ const StaffManagement = () => {
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
+        cancelButtonColor: '#5D4435',
         confirmButtonText: 'Yes, delete!',
         cancelButtonText: 'Cancel',
       });
@@ -295,139 +306,123 @@ const StaffManagement = () => {
     );
   }
 
+  const isFirstLoad = loading && staff.length === 0;
+
+  const renderActions = (member) => (
+    <div className="inline-flex items-center gap-2">
+      <button onClick={() => handleEdit(member.id)} className="btn-outline btn-sm" disabled={loading}>
+        <HiPencil className="h-3.5 w-3.5" />
+        Edit
+      </button>
+      <button onClick={() => handleDelete(member.id, member.name)} className="btn-danger btn-sm" disabled={loading}>
+        <HiTrash className="h-3.5 w-3.5" />
+        Delete
+      </button>
+    </div>
+  );
+
   // Main staff list view
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2 text-black">Staff Management</h1>
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-black">All Staff Members ({filteredStaff.length})</h2>
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search staff..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="ID Ascending">Sort by: ID Ascending</option>
-              <option value="ID Descending">Sort by: ID Descending</option>
-              <option value="Name A-Z">Sort by: Name A-Z</option>
-              <option value="Name Z-A">Sort by: Name Z-A</option>
-              <option value="Newest">Sort by: Newest</option>
-              <option value="Oldest">Sort by: Oldest</option>
-            </select>
-            <button
-              onClick={() => setShowAddNewStaff(true)}
-              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center gap-2"
-              disabled={loading}
-            >
-              <HiPlus className="w-4 h-4" />
-              Add New Staff
-            </button>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Staff" icon={HiUsers} count={isFirstLoad ? undefined : filteredStaff.length}>
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search name, email or phone"
+        />
+        <SortSelect
+          value={sortOption}
+          onChange={handleSortChange}
+          options={["ID Ascending", "ID Descending", "Name A-Z", "Name Z-A", "Newest", "Oldest"]}
+        />
+        <button onClick={() => setShowAddNewStaff(true)} className="btn-primary w-full sm:w-auto" disabled={loading}>
+          <HiPlus className="h-4 w-4" />
+          Add staff
+        </button>
+      </PageHeader>
 
-      {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-          <p className="text-gray-600">Loading staff...</p>
-        </div>
-      ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <p className="text-red-500">Error: {error}</p>
-          <button 
-            onClick={fetchStaff} 
-            className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-          >
-            Retry
-          </button>
-        </div>
+      {error ? (
+        <ErrorState message={error} onRetry={fetchStaff} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={8} />
       ) : filteredStaff.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <p className="text-gray-600">
-            {staff.length === 0 ? "No staff members found." : "No staff members match your search."}
-          </p>
+        <EmptyState
+          icon={HiUsers}
+          title={staff.length === 0 ? "No staff yet" : "No matching staff"}
+          message={staff.length === 0 ? "Add staff so they can take and prepare orders." : "Try a different name, email or phone number."}
+        >
           {staff.length === 0 && (
-            <button
-              onClick={() => setShowAddNewStaff(true)}
-              className="mt-4 px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
-            >
-              Add Your First Staff Member
+            <button onClick={() => setShowAddNewStaff(true)} className="btn-primary">
+              <HiPlus className="h-4 w-4" />
+              Add your first staff member
             </button>
           )}
-        </div>
+        </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3 border border-gray-300 font-semibold">ID</th>
-                <th className="p-3 border border-gray-300 font-semibold">Name</th>
-                <th className="p-3 border border-gray-300 font-semibold">Email</th>
-                <th className="p-3 border border-gray-300 font-semibold">Phone</th>
-                <th className="p-3 border border-gray-300 font-semibold">Role</th>
-                <th className="p-3 border border-gray-300 font-semibold">Created</th>
-                <th className="p-3 border border-gray-300 font-semibold">Updated</th>
-                <th className="p-3 border border-gray-300 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredStaff.map((member) => (
-                <tr key={member.id} className="hover:bg-gray-50">
-                  <td className="p-3 border border-gray-300 font-medium">{member.id}</td>
-                  <td className="p-3 border border-gray-300 font-medium">{member.name}</td>
-                  <td className="p-3 border border-gray-300">{member.email}</td>
-                  <td className="p-3 border border-gray-300">{member.phone || 'N/A'}</td>
-                  <td className="p-3 border border-gray-300">
-                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      {member.role}
-                    </span>
-                  </td>
-                  <td className="p-3 border border-gray-300 text-xs">
-                    <div className="whitespace-nowrap">
-                      {formatDateTime(member.created_at)}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300 text-xs">
-                    <div className="whitespace-nowrap">
-                      {formatDateTime(member.updated_at)}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300">
-                    <div className="flex justify-center space-x-2">
-                      <button
-                        onClick={() => handleEdit(member.id)}
-                        className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <HiPencil className="w-3 h-3" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(member.id, member.name)}
-                        className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <HiTrash className="w-3 h-3" />
-                        Delete
-                      </button>
-                    </div>
-                  </td>
+        <>
+          {/* Table, large screens */}
+          <TableCard className="hidden lg:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Role</th>
+                  <th>Created</th>
+                  <th>Updated</th>
+                  <th className="text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredStaff.map((member) => (
+                  <tr key={member.id}>
+                    <td className="cell-id">#{member.id}</td>
+                    <td className="cell-strong">
+                      <div className="max-w-[12rem] truncate" title={member.name}>{member.name}</div>
+                    </td>
+                    <td>
+                      <div className="max-w-[16rem] truncate" title={member.email}>{member.email}</div>
+                    </td>
+                    <td className="whitespace-nowrap">{member.phone || <span className="text-gray-400">-</span>}</td>
+                    <td>
+                      <RoleBadge role={member.role} />
+                    </td>
+                    <td>
+                      <DateTimeCell value={member.created_at} />
+                    </td>
+                    <td>
+                      <DateTimeCell value={member.updated_at} />
+                    </td>
+                    <td className="cell-actions">{renderActions(member)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCard>
+
+          {/* Cards, phones and tablets */}
+          <div className="space-y-3 lg:hidden">
+            {filteredStaff.map((member) => (
+              <div key={member.id} className="surface p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-400">#{member.id}</p>
+                    <h3 className="truncate font-semibold text-gray-900">{member.name}</h3>
+                    <p className="truncate text-sm text-gray-600">{member.email}</p>
+                    {member.phone && <p className="text-sm text-gray-600">{member.phone}</p>}
+                  </div>
+                  <RoleBadge role={member.role} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                  <p className="text-xs text-gray-500">Joined {formatDateTime(member.created_at)}</p>
+                  {renderActions(member)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

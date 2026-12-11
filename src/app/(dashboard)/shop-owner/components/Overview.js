@@ -1,5 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { FaUsers, FaMugHot, FaCheckCircle, FaDollarSign } from "react-icons/fa";
+import { HiChartPie } from "react-icons/hi";
+import { PageHeader, ErrorState, OrderStatusBadge } from "../../components/DashboardUI";
 
 const Overview = () => {
   const [dashboardData, setDashboardData] = useState({
@@ -96,25 +99,44 @@ const Overview = () => {
     fetchDashboardData();
   }, [timeFrame, startDate, endDate, singleDate]); // Dependencies remain the same
 
-  if (loading) {
-    return <div className="p-4">Loading dashboard data...</div>;
-  }
+  const periodLabel = timeFrame === 'all' ? 'All time' : getPeriodLabel();
 
-  if (error) {
-    return <div className="p-4 text-red-600">Error: {error}</div>;
-  }
+  const stats = [
+    {
+      label: "Staff",
+      value: dashboardData.staff_count,
+      note: "Team members",
+      icon: FaUsers,
+    },
+    {
+      label: "Products",
+      value: dashboardData.products.total,
+      note: `${dashboardData.products.available} available`,
+      icon: FaMugHot,
+    },
+    {
+      label: "Completed orders",
+      value: dashboardData.orders.completed,
+      note: periodLabel,
+      icon: FaCheckCircle,
+    },
+    {
+      label: "Revenue",
+      value: `$${Number(dashboardData.revenue.total || 0).toFixed(2)}`,
+      note: periodLabel,
+      icon: FaDollarSign,
+      highlight: true,
+    },
+  ];
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-4">Overview</h2>
-      
-      {/* Time Frame Selector */}
-      <div className="mb-4">
-        <label className="block text-sm font-medium mb-2">Time Period:</label>
+      <PageHeader title="Overview" icon={HiChartPie}>
         <select
           value={timeFrame}
           onChange={(e) => setTimeFrame(e.target.value)}
-          className="border rounded-md px-3 py-2 mr-4"
+          className="field w-full sm:w-auto"
+          aria-label="Time period"
         >
           <option value="day">Today</option>
           <option value="week">This Week</option>
@@ -127,118 +149,131 @@ const Overview = () => {
 
         {/* Single Date Picker */}
         {timeFrame === 'single' && (
-          <div className="mt-2">
-            <label className="block text-sm font-medium mb-1">Select Date:</label>
-            <input
-              type="date"
-              value={singleDate}
-              onChange={(e) => setSingleDate(e.target.value)}
-              className="border rounded-md px-3 py-2"
-            />
-          </div>
+          <input
+            type="date"
+            value={singleDate}
+            onChange={(e) => setSingleDate(e.target.value)}
+            className="field w-full sm:w-auto"
+            aria-label="Date"
+          />
         )}
 
         {/* Custom Date Range Pickers */}
         {timeFrame === 'custom' && (
-          <div className="mt-2 flex gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Start Date:</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="border rounded-md px-3 py-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">End Date:</label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="border rounded-md px-3 py-2"
-              />
-            </div>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="field"
+              aria-label="Start date"
+            />
+            <span className="text-sm text-gray-400">to</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="field"
+              aria-label="End date"
+            />
           </div>
         )}
+      </PageHeader>
 
-        {/* Show message for incomplete custom/single selection */}
-        {timeFrame === 'custom' && (!startDate || !endDate) && (
-          <p className="text-sm text-gray-500 mt-2">Please select both start and end dates</p>
-        )}
-        {timeFrame === 'single' && !singleDate && (
-          <p className="text-sm text-gray-500 mt-2">Please select a date</p>
-        )}
-      </div>
+      {/* Show message for incomplete custom/single selection */}
+      {timeFrame === 'custom' && (!startDate || !endDate) && (
+        <p className="mb-4 rounded-xl bg-primary-soft px-4 py-2.5 text-sm text-primary-ink">Please select both start and end dates.</p>
+      )}
+      {timeFrame === 'single' && !singleDate && (
+        <p className="mb-4 rounded-xl bg-primary-soft px-4 py-2.5 text-sm text-primary-ink">Please select a date.</p>
+      )}
 
-      {/* Main Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold">Staff Count</h3>
-          <p className="text-2xl font-bold text-blue-600">{dashboardData.staff_count}</p>
-        </div>
-        
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold">Total Products</h3>
-          <p className="text-2xl font-bold text-green-600">{dashboardData.products.total}</p>
-          <p className="text-sm text-gray-600">({dashboardData.products.available} available)</p>
-        </div>
-        
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold">Completed Orders</h3>
-          <p className="text-2xl font-bold text-purple-600">{dashboardData.orders.completed}</p>
-          <p className="text-sm text-gray-600">({timeFrame === 'all' ? 'All time' : getPeriodLabel()})</p>
-        </div>
-        
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold">Total Revenue</h3>
-          <p className="text-2xl font-bold text-primary-ink">
-            ${Number(dashboardData.revenue.total || 0).toFixed(2)}
-          </p>
-          <p className="text-sm text-gray-600">({timeFrame === 'all' ? 'All time' : getPeriodLabel()})</p>
-        </div>
-      </div>
-
-      {/* Popular Products */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-3">Popular Products</h3>
-          {dashboardData.popular_products.length > 0 ? (
-            <div className="space-y-2">
-              {dashboardData.popular_products.map((product, index) => (
-                <div key={product.id} className="flex justify-between items-center">
-                  <span className="font-medium">{index + 1}. {product.name}</span>
-                  <span className="text-gray-600">{product.total_quantity} sold</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500">No data available</p>
-          )}
-        </div>
-
-        {/* Recent Orders */}
-        <div className="bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-3">Recent Orders</h3>
-          {dashboardData.recent_orders.length > 0 ? (
-            <div className="space-y-2">
-              {dashboardData.recent_orders.map((order) => (
-                <div key={order.id} className="border-b pb-2">
-                  <div className="flex justify-between">
-                    <span className="font-medium">Order #{order.id}</span>
-                    <span className="text-gray-600">${order.total_price}</span>
+      {error ? (
+        <ErrorState message={`Error: ${error}`} />
+      ) : (
+        <>
+          {/* Main Stats Grid */}
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {stats.map(({ label, value, note, icon: Icon, highlight }) => (
+              <div key={label} className={`stat-card ${highlight ? "border-primary-light bg-primary-soft" : ""}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="stat-label">{label}</p>
+                    {loading ? (
+                      <span className="skeleton mt-2 block h-7 w-20" />
+                    ) : (
+                      <p className={`stat-value ${highlight ? "text-secondary" : ""}`}>{value}</p>
+                    )}
                   </div>
-                  <div className="text-sm text-gray-500">
-                    {order.user?.name || 'Guest'} - {order.order_status}
-                  </div>
+                  <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${highlight ? "bg-primary text-secondary" : "bg-primary-soft text-primary-ink"}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
                 </div>
-              ))}
+                <p className="mt-2 truncate text-xs text-gray-500">{note}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Popular Products */}
+            <div className="surface p-5">
+              <h3 className="section-title mb-4">Popular products</h3>
+              {loading ? (
+                <div className="space-y-3">
+                  {[0, 1, 2, 3].map((n) => (
+                    <span key={n} className="skeleton block h-5 w-full" />
+                  ))}
+                </div>
+              ) : dashboardData.popular_products.length > 0 ? (
+                <ol className="space-y-2">
+                  {dashboardData.popular_products.map((product, index) => (
+                    <li key={product.id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-primary-soft">
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${index === 0 ? "bg-primary text-secondary" : "bg-gray-100 text-gray-600"}`}>
+                          {index + 1}
+                        </span>
+                        <span className="truncate font-medium text-gray-900">{product.name}</span>
+                      </span>
+                      <span className="whitespace-nowrap text-sm tabular-nums text-gray-500">{product.total_quantity} sold</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="py-8 text-center text-sm text-gray-500">No sales in this period yet.</p>
+              )}
             </div>
-          ) : (
-            <p className="text-gray-500">No recent orders</p>
-          )}
-        </div>
-      </div>
+
+            {/* Recent Orders */}
+            <div className="surface p-5">
+              <h3 className="section-title mb-4">Recent orders</h3>
+              {loading ? (
+                <div className="space-y-3">
+                  {[0, 1, 2, 3].map((n) => (
+                    <span key={n} className="skeleton block h-9 w-full" />
+                  ))}
+                </div>
+              ) : dashboardData.recent_orders.length > 0 ? (
+                <ul className="divide-y divide-gray-100">
+                  {dashboardData.recent_orders.map((order) => (
+                    <li key={order.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-900">Order #{order.id}</p>
+                        <p className="truncate text-sm text-gray-500">{order.user?.name || 'Guest'}</p>
+                      </div>
+                      <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                        <span className="font-semibold tabular-nums text-gray-900">${order.total_price}</span>
+                        <OrderStatusBadge status={order.order_status} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-8 text-center text-sm text-gray-500">No recent orders.</p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

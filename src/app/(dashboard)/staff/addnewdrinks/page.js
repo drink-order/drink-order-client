@@ -250,7 +250,7 @@ const AddNewDrinks = () => {
     return (
       <div className="p-4 flex justify-center items-center min-h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+          <div className="spinner h-8 w-8 mx-auto mb-2"></div>
           <p className="text-gray-600">Loading products...</p>
         </div>
       </div>
@@ -258,17 +258,18 @@ const AddNewDrinks = () => {
   }
 
   return (
-    <div className="p-4 max-w-6xl mx-auto">
+    <div className="min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto max-w-6xl">
       {/* Header */}
       <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-black flex items-center gap-2">
-            <MdLocalDrink className="text-blue-600" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="page-title flex items-center gap-2">
+            <MdLocalDrink className="text-primary-ink" />
             Add New Order
           </h1>
           <button
             onClick={() => router.push("/staff")}
-            className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors duration-200"
+            className="btn-outline"
           >
             Back to Dashboard
           </button>
@@ -277,14 +278,14 @@ const AddNewDrinks = () => {
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 rounded-md p-4">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="text-red-600">{error}</p>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column - Add Drink Form */}
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="surface p-5 sm:p-6">
           <h2 className="text-xl font-semibold mb-4 text-black flex items-center gap-2">
             <FiCoffee className="text-primary-ink" />
             Add Drink to Order
@@ -293,12 +294,12 @@ const AddNewDrinks = () => {
           <div className="space-y-4">
             {/* Drink Selection */}
             <div>
-              <label className="block mb-1 text-black font-medium">Select Drink *</label>
+              <label className="field-label">Select Drink *</label>
               <select
                 name="name"
                 value={drink.name}
                 onChange={handleChange}
-                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
+                className={`field py-3 ${
                   validationErrors.name ? 'border-red-500' : 'border-gray-300'
                 }`}
                 required
@@ -317,12 +318,12 @@ const AddNewDrinks = () => {
 
             {/* Size Selection */}
             <div>
-              <label className="block mb-1 text-black font-medium">Size *</label>
+              <label className="field-label">Size *</label>
               <select
                 name="size"
                 value={drink.size}
                 onChange={handleChange}
-                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
+                className={`field py-3 ${
                   validationErrors.size ? 'border-red-500' : 'border-gray-300'
                 }`}
                 disabled={!drink.name}
@@ -342,12 +343,12 @@ const AddNewDrinks = () => {
 
             {/* Sugar Level Selection */}
             <div>
-              <label className="block mb-1 text-black font-medium">Sugar Level *</label>
+              <label className="field-label">Sugar Level *</label>
               <select
                 name="sugar_level"
                 value={drink.sugar_level}
                 onChange={handleChange}
-                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary"
+                className="field py-3"
                 required
               >
                 {sugarLevels.map((level) => (
@@ -360,12 +361,12 @@ const AddNewDrinks = () => {
 
             {/* Topping Selection */}
             <div>
-              <label className="block mb-1 text-black font-medium">Topping (Optional)</label>
+              <label className="field-label">Topping (Optional)</label>
               <select
                 name="topping"
                 value={drink.topping}
                 onChange={handleChange}
-                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary"
+                className="field py-3"
                 disabled={!drink.name}
               >
                 <option value="">No topping</option>
@@ -380,13 +381,13 @@ const AddNewDrinks = () => {
             <div className="grid grid-cols-2 gap-4">
               {/* Quantity */}
               <div>
-                <label className="block mb-1 text-black font-medium">Quantity *</label>
+                <label className="field-label">Quantity *</label>
                 <input
                   type="number"
                   name="quantity"
                   value={drink.quantity}
                   onChange={handleChange}
-                  className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
+                  className={`field py-3 ${
                     validationErrors.quantity ? 'border-red-500' : 'border-gray-300'
                   }`}
                   min="1"
@@ -400,7 +401,7 @@ const AddNewDrinks = () => {
 
               {/* Unit Price */}
               <div>
-                <label className="block mb-1 text-black font-medium">Unit Price</label>
+                <label className="field-label">Unit Price</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
                   <input
@@ -408,7 +409,7 @@ const AddNewDrinks = () => {
                     name="price"
                     value={drink.price.toFixed(2)}
                     readOnly
-                    className="w-full border border-gray-300 p-3 pl-8 rounded-md text-black bg-gray-50"
+                    className="field py-3 pl-8 bg-gray-50"
                   />
                 </div>
               </div>
@@ -428,7 +429,7 @@ const AddNewDrinks = () => {
 
             <button
               onClick={addDrink}
-              className="w-full bg-primary hover:bg-primary-dark text-secondary px-4 py-3 rounded-md transition-colors duration-200 flex items-center justify-center gap-2"
+              className="btn-primary w-full py-3"
               disabled={!drink.name || !drink.size || drink.quantity <= 0}
             >
               <MdAdd className="w-5 h-5" />
@@ -438,7 +439,7 @@ const AddNewDrinks = () => {
         </div>
 
         {/* Right Column - Order Summary */}
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="surface p-5 sm:p-6">
           <h2 className="text-xl font-semibold mb-4 text-black flex items-center gap-2">
             <HiShoppingCart className="text-green-600" />
             Order Summary
@@ -497,15 +498,11 @@ const AddNewDrinks = () => {
               <button
                 onClick={submitOrder}
                 disabled={submitLoading}
-                className={`w-full px-4 py-3 rounded-md text-white font-medium transition-colors duration-200 ${
-                  submitLoading 
-                    ? 'bg-gray-400 cursor-not-allowed' 
-                    : 'bg-green-500 hover:bg-green-600'
-                }`}
+                className="btn-primary btn-lg w-full"
               >
                 {submitLoading ? (
                   <div className="flex items-center justify-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-secondary border-t-transparent"></div>
                     Submitting Order...
                   </div>
                 ) : (
@@ -516,6 +513,7 @@ const AddNewDrinks = () => {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 };

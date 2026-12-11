@@ -374,7 +374,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
     return (
       <div className="p-4 flex justify-center items-center min-h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+          <div className="spinner h-8 w-8 mx-auto mb-2"></div>
           <p className="text-gray-600">Loading form data...</p>
         </div>
       </div>
@@ -388,7 +388,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
       </h1>
       
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 rounded-md p-4">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="text-red-700">{error}</p>
           {error.includes("already been taken") && (
             <p className="text-red-500 text-xs mt-1">
@@ -398,17 +398,17 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-md p-6">
+      <form onSubmit={handleSubmit} className="surface p-5 sm:p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Product Name */}
           <div>
-            <label className="block mb-1 text-black font-medium">Product Name *</label>
+            <label className="field-label">Product Name *</label>
             <input
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-primary ${
+              className={`field ${
                 validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
               }`}
               required
@@ -421,12 +421,12 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
 
           {/* Category */}
           <div>
-            <label className="block mb-1 text-black font-medium">Category *</label>
+            <label className="field-label">Category *</label>
             <select
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-primary ${
+              className={`field ${
                 validationErrors.category_id ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
               }`}
               required
@@ -445,14 +445,14 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
 
           {/* Image Upload */}
           <div className="md:col-span-2">
-            <label className="block mb-1 text-black font-medium">
+            <label className="field-label">
               {isEdit ? 'Update Image' : 'Product Image'}
             </label>
             <input
               type="file"
               accept="image/*"
               onChange={handleImageChange}
-              className={`w-full border p-2 rounded-md text-black ${
+              className={`field ${
                 validationErrors.image ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -478,7 +478,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                   <img 
                     src={imagePreview}
                     alt="New image preview" 
-                    className="max-h-40 max-w-full rounded border object-cover"
+                    className="max-h-40 max-w-full rounded-xl border border-gray-100 object-cover"
                   />
                 </div>
               )}
@@ -489,7 +489,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                   <img 
                     src={currentImageUrl}
                     alt="Current product" 
-                    className="max-h-40 max-w-full rounded border object-cover"
+                    className="max-h-40 max-w-full rounded-xl border border-gray-100 object-cover"
                     onError={(e) => {
                       console.error("Failed to load current image:", currentImageUrl);
                       e.target.style.display = 'none';
@@ -538,7 +538,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
 
           {!hasSizes ? (
             <div className="max-w-md">
-              <label className="block mb-1 text-black font-medium">Price *</label>
+              <label className="field-label">Price *</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
                 <input
@@ -549,7 +549,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  className={`w-full border p-2 pl-8 rounded-md text-black focus:ring-2 focus:ring-primary ${
+                  className={`field pl-8 ${
                     validationErrors.price ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
                   }`}
                   required
@@ -583,7 +583,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                     <select
                       value={size.size}
                       onChange={(e) => handleSizeChange(index, "size", e.target.value)}
-                      className="w-full border p-2 rounded text-black"
+                      className="field"
                       disabled={isEdit} // Disable changing size in edit mode
                     >
                       <option value="small">Small</option>
@@ -600,13 +600,13 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                       onChange={(e) => handleSizeChange(index, "price", e.target.value)}
                       step="0.01"
                       min="0"
-                      className="w-full border p-2 pl-8 rounded text-black focus:ring-2 focus:ring-primary"
+                      className="field pl-8"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => removeSize(index)}
-                    className="bg-red-500 hover:bg-red-600 text-white p-2 rounded"
+                    className="btn-danger p-2"
                   >
                     ✕
                   </button>
@@ -653,7 +653,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                             }}
                             step="0.01"
                             min="0"
-                            className="w-full border p-1 pl-5 rounded text-black text-sm"
+                            className="field py-1.5 pl-5 text-sm"
                           />
                         </div>
                       )}
@@ -670,7 +670,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
           <button
             type="button"
             onClick={onBack}
-            className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
+            className="btn-outline"
             disabled={loading}
           >
             {isEdit ? 'Cancel' : 'Back'}
@@ -680,7 +680,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
             <button
               type="button"
               onClick={resetForm}
-              className="bg-primary hover:bg-primary-dark text-secondary px-4 py-2 rounded"
+              className="btn-primary"
               disabled={loading}
             >
               Reset Form
@@ -690,11 +690,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
           <button
             type="submit"
             disabled={loading}
-            className={`px-4 py-2 rounded text-white ${
-              loading 
-                ? 'bg-gray-400 cursor-not-allowed' 
-                : 'bg-green-500 hover:bg-green-600'
-            }`}
+            className="btn-primary px-6"
           >
             {loading 
               ? (isEdit ? "Updating..." : "Adding...") 

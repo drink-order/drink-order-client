@@ -1,16 +1,26 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { PiEyesDuotone, PiPackage } from "react-icons/pi";
-import { HiSearch, HiRefresh } from "react-icons/hi";
 import { MdVisibility, MdCheckCircle } from "react-icons/md";
 import { FiPackage } from "react-icons/fi";
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  RefreshButton,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  OrderStatusBadge,
+} from "../../components/DashboardUI";
 
 const ReadyToPickup = () => {
   const [orders, setOrders] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOption, setSortOption] = useState("Newest");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // true so the first paint shows the loading rows, not "no data"
   const [error, setError] = useState(null);
 
   const statusOptions = [
@@ -292,154 +302,121 @@ const ReadyToPickup = () => {
     order.user?.username?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  return (
-    <div className="p-4">
-      {/* Header Section */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2 text-black flex items-center gap-2">
-          <FiPackage className="text-blue-600" />
-          Ready for Pickup
-        </h1>
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-black">Orders Ready ({filteredOrders.length})</h2>
-          <div className="flex items-center space-x-4">
-            {/* Search Bar */}
-            <div className="relative">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search orders..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            {/* Sort Dropdown */}
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="Newest">Sort by: Newest</option>
-              <option value="Oldest">Sort by: Oldest</option>
-              <option value="ID Ascending">Sort by: ID Ascending</option>
-              <option value="ID Descending">Sort by: ID Descending</option>
-              <option value="Amount High-Low">Sort by: Amount High-Low</option>
-              <option value="Amount Low-High">Sort by: Amount Low-High</option>
-            </select>
-            {/* Refresh Button */}
-            <button
-              onClick={fetchOrders}
-              className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors duration-200 flex items-center gap-2"
-              disabled={loading}
-              title="Refresh orders"
-            >
-              <HiRefresh className="w-4 h-4" />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+  const isFirstLoad = loading && orders.length === 0;
 
-      {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-          <p className="text-gray-600">Loading orders...</p>
+  const renderItems = (order) => (
+    <div className="max-w-[14rem] space-y-0.5">
+      {order.items?.slice(0, 2).map((item, idx) => (
+        <div key={idx} className="truncate text-xs text-gray-700">
+          <span className="font-semibold text-gray-900">{item.quantity}×</span>{" "}
+          {item.product_size?.product?.name || 'Unknown'}
         </div>
-      ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <p className="text-red-500">Error: {error}</p>
-          <button 
-            onClick={fetchOrders} 
-            className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-          >
-            Retry
-          </button>
-        </div>
+      ))}
+      {order.items?.length > 2 && (
+        <div className="text-xs font-medium text-primary-ink">+{order.items.length - 2} more</div>
+      )}
+    </div>
+  );
+
+  const renderStatus = (order) => (
+    <OrderStatusBadge status="ready_for_pickup" icon={FiPackage} />
+  );
+
+  const renderActions = (order) => (
+    <div className="inline-flex items-center gap-2">
+      <button onClick={() => viewOrderDetails(order.id)} className="btn-outline btn-sm" disabled={loading}>
+        <MdVisibility className="h-4 w-4" />
+        View
+      </button>
+      <button onClick={() => markAsCompleted(order.id)} className="btn-success btn-sm" disabled={loading}>
+        <MdCheckCircle className="h-4 w-4" />
+        Complete
+      </button>
+    </div>
+  );
+
+  return (
+    <div>
+      <PageHeader title="Ready for pickup" icon={FiPackage} count={isFirstLoad ? undefined : filteredOrders.length}>
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search order or customer"
+        />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "ID Ascending", "ID Descending", "Amount High-Low", "Amount Low-High"]} />
+        <RefreshButton onClick={fetchOrders} loading={loading} />
+      </PageHeader>
+
+      {error ? (
+        <ErrorState message={error} onRetry={fetchOrders} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={8} />
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <p className="text-gray-600">
-            {orders.length === 0 ? "No orders ready for pickup." : "No orders match your search."}
-          </p>
-        </div>
+        <EmptyState
+          icon={FiPackage}
+          title={orders.length === 0 ? "No orders waiting for pickup" : "No matching orders"}
+          message={orders.length === 0 ? "Orders you mark as ready will show up here." : "Try a different order number or customer name."}
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3 border border-gray-300 font-semibold">Order ID</th>
-                <th className="p-3 border border-gray-300 font-semibold">Order Number</th>
-                <th className="p-3 border border-gray-300 font-semibold">Customer</th>
-                <th className="p-3 border border-gray-300 font-semibold">Date & Time</th>
-                <th className="p-3 border border-gray-300 font-semibold">Items</th>
-                <th className="p-3 border border-gray-300 font-semibold">Status</th>
-                <th className="p-3 border border-gray-300 font-semibold">Total</th>
-                <th className="p-3 border border-gray-300 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="p-3 border border-gray-300 font-medium">#{order.id}</td>
-                  <td className="p-3 border border-gray-300 font-medium">
-                    {order.order_number || 'N/A'}
-                  </td>
-                  <td className="p-3 border border-gray-300">
-                    {order.customer_name}
-                  </td>
-                  <td className="p-3 border border-gray-300 text-sm">
-                    <div className="whitespace-nowrap">
-                      {order.formattedDate}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300 text-sm">
-                    <div className="max-w-48 overflow-hidden">
-                      {order.items?.slice(0, 2).map((item, idx) => (
-                        <div key={idx} className="text-xs text-gray-600 truncate">
-                          {item.product_size?.product?.name || 'Unknown'} x{item.quantity}
-                        </div>
-                      ))}
-                      {order.items?.length > 2 && (
-                        <div className="text-xs text-blue-600">
-                          +{order.items.length - 2} more...
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300">
-                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex items-center gap-1">
-                      <FiPackage className="w-3 h-3" />
-                      Ready for Pickup
-                    </span>
-                  </td>
-                  <td className="p-3 border border-gray-300 font-medium">
-                    {order.formattedTotal}
-                  </td>
-                  <td className="p-3 border border-gray-300">
-                    <div className="flex justify-center space-x-2">
-                      <button
-                        onClick={() => viewOrderDetails(order.id)}
-                        className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <MdVisibility className="w-4 h-4" />
-                        View
-                      </button>
-                      <button
-                        onClick={() => markAsCompleted(order.id)}
-                        className="bg-green-500 text-white hover:bg-green-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <MdCheckCircle className="w-4 h-4" />
-                        Complete Order
-                      </button>
-                    </div>
-                  </td>
+        <>
+          {/* Table, large screens */}
+          <TableCard className={`hidden lg:block ${loading ? "opacity-60" : ""}`}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Order number</th>
+                  <th>Customer</th>
+                  <th>Date &amp; time</th>
+                  <th>Items</th>
+                  <th>Status</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td className="cell-id">#{order.id}</td>
+                    <td className="cell-strong whitespace-nowrap">{order.order_number || 'N/A'}</td>
+                    <td>
+                      <div className="max-w-[10rem] truncate" title={order.customer_name}>{order.customer_name}</div>
+                    </td>
+                    <td className="whitespace-nowrap text-xs text-gray-600">{order.formattedDate}</td>
+                    <td>{renderItems(order)}</td>
+                    <td>{renderStatus(order)}</td>
+                    <td className="cell-num cell-strong">{order.formattedTotal}</td>
+                    <td className="cell-actions">{renderActions(order)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCard>
+
+          {/* Cards, phones and tablets */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
+            {filteredOrders.map((order) => (
+              <div key={order.id} className="surface flex flex-col p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900">
+                      #{order.id}
+                      {order.order_number && <span className="ml-2 font-normal text-gray-500">{order.order_number}</span>}
+                    </p>
+                    <p className="truncate text-sm text-gray-600">{order.customer_name}</p>
+                    <p className="text-xs text-gray-400">{order.formattedDate}</p>
+                  </div>
+                  <p className="text-lg font-bold tabular-nums text-gray-900">{order.formattedTotal}</p>
+                </div>
+                <div className="mt-3 rounded-xl bg-gray-50 p-3">{renderItems(order)}</div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                  {renderStatus(order)}
+                  {renderActions(order)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

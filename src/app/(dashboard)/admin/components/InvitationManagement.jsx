@@ -1,9 +1,20 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { HiSearch, HiPlus, HiQrcode, HiTrash, HiClipboard, HiRefresh } from "react-icons/hi";
+import { HiPlus, HiQrcode, HiTrash, HiClipboard, HiTicket } from "react-icons/hi";
 import { useAuth } from "@/app/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  RefreshButton,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  DateTimeCell,
+} from "../../components/DashboardUI";
 
 const InvitationManagement = () => {
   const [invitations, setInvitations] = useState([]);
@@ -352,7 +363,7 @@ const handleCreateInvitation = async () => {
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#d33',
-          cancelButtonColor: '#3085d6',
+          cancelButtonColor: '#5D4435',
           confirmButtonText: 'Yes, revoke!',
           cancelButtonText: 'Cancel',
         });
@@ -583,343 +594,201 @@ const handleCreateInvitation = async () => {
   );
 
   if (!user) {
-    return (
-      <div className="flex justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+    return <TableSkeleton columns={5} />;
   }
 
   if (!hasViewPermission) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
-        <p className="text-red-500">Access denied. You don&apos;t have permission to view invitations.</p>
-      </div>
-    );
+    return <ErrorState message="Access denied. You don't have permission to view invitations." />;
   }
 
-  if (loading && invitations.length === 0) {
-    return (
-      <div className="flex flex-col justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-        <p className="text-gray-600">Loading invitations...</p>
-      </div>
-    );
-  }
+  const activeCount = invitations.filter((inv) => !isExpired(inv.expires_at)).length;
+  const expiredCount = invitations.length - activeCount;
+  const isFirstLoad = loading && invitations.length === 0;
 
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
-        <p className="text-red-500">Error: {error}</p>
-        <button 
-          onClick={() => fetchInvitations()} 
-          className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 flex items-center gap-2"
+  const stats = [
+    { label: "Total invitations", value: invitations.length, className: "text-gray-900" },
+    { label: "Active", value: activeCount, className: "text-emerald-600" },
+    { label: "Expired", value: expiredCount, className: "text-red-600" },
+    { label: "Tables", value: new Set(invitations.map((inv) => inv.table_number)).size, className: "text-primary-ink" },
+  ];
+
+  const renderActions = (invitation, expired) => (
+    <div className="inline-flex flex-wrap items-center justify-end gap-2">
+      <button
+        onClick={() => generateQRCode(invitation.token)}
+        className="btn-secondary btn-sm"
+        disabled={expired}
+        title={expired ? "This invitation has expired" : "Show QR code"}
+      >
+        <HiQrcode className="h-3.5 w-3.5" />
+        QR code
+      </button>
+      <button
+        onClick={() => copyInvitationLink(invitation)}
+        className="btn-outline btn-sm"
+        title="Copy invitation link"
+      >
+        <HiClipboard className="h-3.5 w-3.5" />
+        Copy link
+      </button>
+      {/* Only show revoke button for users with create permission */}
+      {hasCreatePermission && (
+        <button
+          onClick={() => handleDeleteInvitation(invitation.token, invitation.created_at)}
+          className="btn-danger btn-sm"
         >
-          <HiRefresh className="w-4 h-4" />
-          Retry
+          <HiTrash className="h-3.5 w-3.5" />
+          Revoke
         </button>
-      </div>
-    );
-  }
+      )}
+    </div>
+  );
+
+  const renderStatus = (expired) => (
+    <span className={expired ? "badge-danger" : "badge-success"}>{expired ? "Expired" : "Active"}</span>
+  );
 
   return (
-    <div className="p-4">
-      {/* Header Section */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-3xl font-bold text-black">Guest Access Management</h1>
-            <p className="text-gray-600 mt-1">Create and manage table invitations for guests</p>
-          </div>
-          <button
-            onClick={() => fetchInvitations(true)}
-            className="px-3 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-md transition-colors duration-200 flex items-center gap-2"
-            disabled={refreshing}
-            title="Refresh invitations"
-          >
-            <HiRefresh className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? 'Refreshing...' : 'Refresh'}
+    <div>
+      <PageHeader
+        title="Guest Access"
+        icon={HiTicket}
+        count={isFirstLoad ? undefined : filteredInvitations.length}
+        description="Create and manage table invitations for guests."
+      >
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search token, table or date"
+          className="sm:w-72"
+        />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest"]} />
+        <RefreshButton
+          onClick={() => fetchInvitations(true)}
+          loading={refreshing}
+          label={refreshing ? "Refreshing..." : "Refresh"}
+        />
+        {/* Create Button - Only show for admin/shop_owner */}
+        {hasCreatePermission && (
+          <button onClick={handleCreateInvitation} className="btn-primary w-full sm:w-auto" disabled={creating}>
+            <HiPlus className="h-4 w-4" />
+            {creating ? "Creating..." : "Create invitation"}
           </button>
-        </div>
-        
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <h2 className="text-xl font-semibold text-black">
-            Active Invitations ({filteredInvitations.length})
-            {invitations.filter(inv => !isExpired(inv.expires_at)).length !== invitations.length && (
-              <span className="text-sm font-normal text-gray-500 ml-2">
-                ({invitations.filter(inv => !isExpired(inv.expires_at)).length} active)
-              </span>
-            )}
-          </h2>
-          
-          <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4">
-            {/* Search Bar */}
-            <div className="relative w-full sm:w-auto">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by token, table, or date..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-80 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            
-            {/* Sort Dropdown */}
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="Newest">Sort by: Newest</option>
-              <option value="Oldest">Sort by: Oldest</option>
-            </select>
-            
-            {/* Create Button - Only show for admin/shop_owner */}
-            {hasCreatePermission && (
-              <button
-                onClick={handleCreateInvitation}
-                className="w-full sm:w-auto px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={creating}
-              >
-                <HiPlus className="w-4 h-4" />
-                {creating ? 'Creating...' : 'Create Invitation'}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+        )}
+      </PageHeader>
 
-      {/* Empty State */}
-      {filteredInvitations.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <div className="text-gray-400 text-6xl mb-4">🎫</div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {invitations.length === 0 ? "No invitations created yet" : "No invitations match your search"}
-          </h3>
-          <p className="text-gray-600 mb-4">
-            {invitations.length === 0 
-              ? "Create your first table invitation to get started" 
-              : "Try adjusting your search terms"
-            }
-          </p>
+      {/* Summary */}
+      {invitations.length > 0 && !error && (
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="stat-card p-4">
+              <p className="stat-label">{stat.label}</p>
+              <p className={`stat-value ${stat.className}`}>{stat.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error ? (
+        <ErrorState message={error} onRetry={() => fetchInvitations()} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={5} />
+      ) : filteredInvitations.length === 0 ? (
+        <EmptyState
+          icon={HiTicket}
+          title={invitations.length === 0 ? "No invitations yet" : "No matching invitations"}
+          message={
+            invitations.length === 0
+              ? "Create a table invitation so guests can order by scanning a QR code."
+              : "Try a different token, table or date."
+          }
+        >
           {invitations.length === 0 && hasCreatePermission && (
-            <button
-              onClick={handleCreateInvitation}
-              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
-              disabled={creating}
-            >
-              Create Your First Invitation
+            <button onClick={handleCreateInvitation} className="btn-primary" disabled={creating}>
+              <HiPlus className="h-4 w-4" />
+              Create your first invitation
             </button>
           )}
-        </div>
+        </EmptyState>
       ) : (
         <>
-          {/* Desktop Table */}
-          <div className="hidden lg:block">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg shadow-sm">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="p-3 border border-gray-300 font-semibold">Token</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Table</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Status</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Created</th>
-                    <th className="p-3 border border-gray-300 font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredInvitations.map((invitation) => (
-                    <tr 
-                      key={invitation.token} 
-                      className={`hover:bg-gray-50 transition-colors ${
-                        isExpired(invitation.expires_at) ? 'opacity-60' : ''
-                      }`} 
-                      data-token={invitation.token}
-                    >
-                      <td className="p-3 border border-gray-300 font-mono text-sm">
-                        <div className="flex items-center justify-center">
-                          <span className="truncate max-w-32" title={invitation.token}>
+          {/* Table, large screens */}
+          <TableCard className="hidden lg:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Table</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredInvitations.map((invitation) => {
+                  const expired = isExpired(invitation.expires_at);
+                  return (
+                    <tr key={invitation.token} className={expired ? "opacity-60" : ""} data-token={invitation.token}>
+                      <td>
+                        <div className="flex items-center gap-1">
+                          <span className="max-w-[10rem] truncate font-mono text-xs text-gray-600" title={invitation.token}>
                             {invitation.token.substring(0, 12)}...
                           </span>
                           <button
                             onClick={() => copyInvitationLink(invitation)}
-                            className="ml-2 text-gray-400 hover:text-primary-ink transition-colors"
+                            className="icon-btn h-7 w-7"
                             title="Copy token"
                           >
-                            <HiClipboard className="w-3 h-3" />
+                            <HiClipboard className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
-                      <td className="p-3 border border-gray-300">
-                        <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
-                          {invitation.table_number || 'N/A'}
-                        </span>
+                      <td>
+                        <span className="badge-warning">{invitation.table_number || "N/A"}</span>
                       </td>
-                      <td className="p-3 border border-gray-300">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          isExpired(invitation.expires_at) 
-                            ? 'bg-red-100 text-red-800' 
-                            : 'bg-green-100 text-green-800'
-                        }`}>
-                          {isExpired(invitation.expires_at) ? 'Expired' : 'Active'}
-                        </span>
+                      <td>
+                        {renderStatus(expired)}
                       </td>
-                      <td className="p-3 border border-gray-300 text-xs">
-                        <div className="whitespace-nowrap">
-                          <div>{new Date(invitation.created_at).toLocaleDateString()}</div>
-                          <div className="text-gray-500">
-                            {new Date(invitation.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                          </div>
-                        </div>
+                      <td>
+                        <DateTimeCell value={invitation.created_at} />
                       </td>
-                      <td className="p-3 border border-gray-300">
-                        <div className="flex justify-center space-x-2">
-                          <button
-                            onClick={() => generateQRCode(invitation.token)}
-                            className="bg-green-500 text-white hover:bg-green-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1 disabled:opacity-50"
-                            disabled={isExpired(invitation.expires_at)}
-                            title="Generate QR Code"
-                          >
-                            <HiQrcode className="w-3 h-3" />
-                            QR
-                          </button>
-                          <button
-                            onClick={() => copyInvitationLink(invitation)}
-                            className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                            title="Copy Invitation Link"
-                          >
-                            <HiClipboard className="w-3 h-3" />
-                            Copy
-                          </button>
-                          {/* Only show revoke button for users with create permission */}
-                          {hasCreatePermission && (
-                            <button
-                              onClick={() => handleDeleteInvitation(invitation.token, invitation.created_at)}
-                              className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                            >
-                              <HiTrash className="w-3 h-3" />
-                              Revoke
-                            </button>
-                          )}
-                        </div>
-                      </td>
+                      <td className="cell-actions">{renderActions(invitation, expired)}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCard>
 
-          {/* Mobile/Tablet Card View */}
-          <div className="lg:hidden space-y-3">
-            {filteredInvitations.map((invitation) => (
-              <div 
-                key={invitation.token} 
-                className={`bg-white border border-gray-300 rounded-lg p-4 transition-all ${
-                  isExpired(invitation.expires_at) ? 'opacity-60' : ''
-                }`} 
-                data-token={invitation.token}
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="font-medium text-black font-mono text-sm">
-                        {invitation.token.substring(0, 16)}...
-                      </h3>
-                      <button
-                        onClick={() => copyInvitationLink(invitation)}
-                        className="text-gray-400 hover:text-primary-ink transition-colors"
-                        title="Copy token"
-                      >
-                        <HiClipboard className="w-4 h-4" />
-                      </button>
+          {/* Cards, phones and tablets */}
+          <div className="space-y-3 lg:hidden">
+            {filteredInvitations.map((invitation) => {
+              const expired = isExpired(invitation.expires_at);
+              return (
+                <div
+                  key={invitation.token}
+                  className={`surface p-4 ${expired ? "opacity-60" : ""}`}
+                  data-token={invitation.token}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-sm text-gray-700">{invitation.token.substring(0, 16)}...</p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        Created {new Date(invitation.created_at).toLocaleDateString()} at{" "}
+                        {new Date(invitation.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
-                        isExpired(invitation.expires_at) 
-                          ? 'bg-red-100 text-red-800' 
-                          : 'bg-green-100 text-green-800'
-                      }`}>
-                        {isExpired(invitation.expires_at) ? 'Expired' : 'Active'}
-                      </span>
-                      <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                        Table: {invitation.table_number || 'N/A'}
-                      </span>
+                    <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
+                      {renderStatus(expired)}
+                      <span className="badge-warning">Table {invitation.table_number || "N/A"}</span>
                     </div>
                   </div>
+                  <div className="mt-3 border-t border-gray-100 pt-3 text-right">{renderActions(invitation, expired)}</div>
                 </div>
-                
-                <div className="text-xs text-gray-500 mb-3 bg-gray-50 p-2 rounded">
-                  <div className="flex justify-between">
-                    <span>Created:</span>
-                    <span>{new Date(invitation.created_at).toLocaleDateString()} at {new Date(invitation.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                  </div>
-                </div>
-                
-                <div className="flex justify-end space-x-2">
-                  <button
-                    onClick={() => generateQRCode(invitation.token)}
-                    className="bg-green-500 text-white hover:bg-green-600 px-3 py-2 rounded text-sm flex items-center gap-1 disabled:opacity-50 transition-colors"
-                    disabled={isExpired(invitation.expires_at)}
-                    title="Generate QR Code"
-                  >
-                    <HiQrcode className="w-4 h-4" />
-                    QR Code
-                  </button>
-                  <button
-                    onClick={() => copyInvitationLink(invitation)}
-                    className="bg-primary text-secondary hover:bg-primary-dark px-3 py-2 rounded text-sm flex items-center gap-1 transition-colors"
-                    title="Copy Link"
-                  >
-                    <HiClipboard className="w-4 h-4" />
-                    Copy Link
-                  </button>
-                  {/* Only show revoke button for users with create permission */}
-                  {hasCreatePermission && (
-                    <button
-                      onClick={() => handleDeleteInvitation(invitation.token, invitation.created_at)}
-                      className="bg-red-500 text-white hover:bg-red-600 px-3 py-2 rounded text-sm flex items-center gap-1 transition-colors"
-                    >
-                      <HiTrash className="w-4 h-4" />
-                      Revoke
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
-      )}
-
-      {/* Statistics Footer */}
-      {invitations.length > 0 && (
-        <div className="mt-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-blue-600">{invitations.length}</div>
-              <div className="text-sm text-gray-600">Total Invitations</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-green-600">
-                {invitations.filter(inv => !isExpired(inv.expires_at)).length}
-              </div>
-              <div className="text-sm text-gray-600">Active</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-red-600">
-                {invitations.filter(inv => isExpired(inv.expires_at)).length}
-              </div>
-              <div className="text-sm text-gray-600">Expired</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-purple-600">
-                {new Set(invitations.map(inv => inv.table_number)).size}
-              </div>
-              <div className="text-sm text-gray-600">Unique Tables</div>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Custom CSS for better styling */}
@@ -928,8 +797,8 @@ const handleCreateInvitation = async () => {
           text-transform: uppercase;
         }
         .swal2-input:focus {
-          border-color: #3b82f6 !important;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+          border-color: #FFB33A !important;
+          box-shadow: 0 0 0 3px rgba(255, 179, 58, 0.25) !important;
         }
         .swal2-html-container {
           line-height: 1.5;

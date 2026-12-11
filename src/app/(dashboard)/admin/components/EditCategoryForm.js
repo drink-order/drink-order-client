@@ -115,12 +115,12 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
   return (
     <div className="p-4">
       <div className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="surface p-5 sm:p-6">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Edit Category</h1>
+            <h1 className="page-title">Edit Category</h1>
             <button
               onClick={onBack}
-              className="text-gray-500 hover:text-gray-700 text-xl font-bold"
+              className="icon-btn text-xl font-bold"
               disabled={loading}
             >
               ×
@@ -129,7 +129,7 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
           
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="name" className="field-label">
                 Category Name *
               </label>
               <input
@@ -138,7 +138,7 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
                 placeholder="Enter category name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className={`w-full border px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary ${
+                className={`field ${
                   validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                 }`}
                 required
@@ -172,7 +172,7 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
 
             {/* Error Message */}
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-md">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3">
                 <p className="text-red-600 text-sm">{error}</p>
                 {error.includes("already been taken") && (
                   <p className="text-red-500 text-xs mt-1">
@@ -187,19 +187,19 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
               <button 
                 type="button" 
                 onClick={onBack}
-                className="px-6 py-2 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-md transition-colors duration-200"
+                className="btn-outline px-6"
                 disabled={loading}
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
-                className="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-primary px-6"
                 disabled={loading || !hasChanges}
               >
                 {loading ? (
                   <>
-                    <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></span>
+                    <span className="inline-block animate-spin rounded-full h-4 w-4 border-2 border-secondary border-t-transparent mr-2"></span>
                     Updating...
                   </>
                 ) : (

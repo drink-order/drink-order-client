@@ -1,7 +1,18 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { HiSearch, HiPlus, HiPencil, HiTrash } from "react-icons/hi";
+import { HiPlus, HiPencil, HiTrash, HiSparkles } from "react-icons/hi";
 import Swal from "sweetalert2";
+import {
+  PageHeader,
+  SearchInput,
+  SortSelect,
+  TableCard,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+  DateTimeCell,
+  AvailabilityBadge,
+} from "../../components/DashboardUI";
 
 const ToppingManagement = () => {
   const [toppings, setToppings] = useState([]);
@@ -9,7 +20,7 @@ const ToppingManagement = () => {
   const [sortOption, setSortOption] = useState("ID Ascending");
   const [showForm, setShowForm] = useState(false);
   const [editTopping, setEditTopping] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // true so the first paint shows the loading rows, not "no data"
   const [error, setError] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
   const [formLoading, setFormLoading] = useState(false);
@@ -262,7 +273,7 @@ const ToppingManagement = () => {
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
+        cancelButtonColor: '#5D4435',
         confirmButtonText: 'Yes, delete it!',
         cancelButtonText: 'Cancel',
       });
@@ -325,120 +336,98 @@ const ToppingManagement = () => {
     topping.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const isFirstLoad = loading && toppings.length === 0;
+
+  const renderActions = (topping) => (
+    <div className="inline-flex items-center gap-2">
+      <button onClick={() => handleEdit(topping)} className="btn-outline btn-sm" disabled={loading}>
+        <HiPencil className="h-3.5 w-3.5" />
+        Edit
+      </button>
+      <button onClick={() => handleDelete(topping.id, topping.name)} className="btn-danger btn-sm" disabled={loading}>
+        <HiTrash className="h-3.5 w-3.5" />
+        Delete
+      </button>
+    </div>
+  );
+
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2 text-black">Topping Management</h1>
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-black">All Toppings ({filteredToppings.length})</h2>
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <HiSearch className="absolute left-3 top-2.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search toppings..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
-              />
-            </div>
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="ID Ascending">Sort by: ID Ascending</option>
-              <option value="ID Descending">Sort by: ID Descending</option>
-              <option value="Name A-Z">Sort by: Name A-Z</option>
-              <option value="Name Z-A">Sort by: Name Z-A</option>
-            </select>
-            <button
-              onClick={handleAdd}
-              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center gap-2"
-              disabled={loading}
-            >
-              <HiPlus className="w-4 h-4" />
-              Add New Topping
-            </button>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Toppings" icon={HiSparkles} count={isFirstLoad ? undefined : filteredToppings.length}>
+        <SearchInput
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search toppings"
+        />
+        <SortSelect
+          value={sortOption}
+          onChange={handleSortChange}
+          options={["ID Ascending", "ID Descending", "Name A-Z", "Name Z-A"]}
+        />
+        <button onClick={handleAdd} className="btn-primary w-full sm:w-auto" disabled={loading}>
+          <HiPlus className="h-4 w-4" />
+          Add topping
+        </button>
+      </PageHeader>
 
       {/* Add/Edit Form */}
       {showForm && (
-        <div className="mb-6 bg-white rounded-lg shadow-md p-6 border">
-          <h3 className="text-xl font-semibold mb-4 text-black">
-            {editTopping ? 'Edit Topping' : 'Add New Topping'}
+        <div className="surface mb-6 border-primary-light p-5 sm:p-6">
+          <h3 className="section-title mb-4">
+            {editTopping ? 'Edit topping' : 'Add new topping'}
           </h3>
-          
+
           {error && (
-            <div className="mb-4 bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-red-700">{error}</p>
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-sm text-red-700">{error}</p>
               {error.includes("already been taken") && (
-                <p className="text-red-500 text-xs mt-1">
+                <p className="mt-1 text-xs text-red-500">
                   This topping name is already in use. Please choose a different name.
                 </p>
               )}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-end">
               <div>
-                <label className="block mb-1 text-black font-medium">Topping Name *</label>
+                <label className="field-label" htmlFor="topping-name">Topping name *</label>
                 <input
+                  id="topping-name"
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleFormChange}
-                  className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-primary ${
-                    validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`field ${validationErrors.name ? 'border-red-500 focus:border-red-500' : ''}`}
                   required
                   maxLength={255}
                   placeholder="Enter topping name"
                 />
                 {validationErrors.name && (
-                  <p className="text-red-500 text-sm mt-1">{validationErrors.name[0]}</p>
+                  <p className="mt-1 text-sm text-red-500">{validationErrors.name[0]}</p>
                 )}
               </div>
 
-              <div className="flex items-center">
-                <label className="flex items-center text-black cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="is_available"
-                    checked={formData.is_available}
-                    onChange={handleFormChange}
-                    className="mr-2 w-4 h-4"
-                  />
-                  <span className="font-medium">Available</span>
-                </label>
-              </div>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-medium text-gray-800">
+                <input
+                  type="checkbox"
+                  name="is_available"
+                  checked={formData.is_available}
+                  onChange={handleFormChange}
+                  className="h-4 w-4 accent-[#FFB33A]"
+                />
+                Available to customers
+              </label>
             </div>
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded"
-                disabled={formLoading}
-              >
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={resetForm} className="btn-outline" disabled={formLoading}>
                 Cancel
               </button>
-              
-              <button
-                type="submit"
-                disabled={formLoading}
-                className={`px-4 py-2 rounded text-white ${
-                  formLoading 
-                    ? 'bg-gray-400 cursor-not-allowed' 
-                    : 'bg-green-500 hover:bg-green-600'
-                }`}
-              >
-                {formLoading 
-                  ? (editTopping ? "Updating..." : "Adding...") 
-                  : (editTopping ? "Update Topping" : "Add Topping")
+              <button type="submit" disabled={formLoading} className="btn-primary">
+                {formLoading
+                  ? (editTopping ? "Updating..." : "Adding...")
+                  : (editTopping ? "Update topping" : "Add topping")
                 }
               </button>
             </div>
@@ -446,89 +435,78 @@ const ToppingManagement = () => {
         </div>
       )}
 
-      {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-          <p className="text-gray-600">Loading toppings...</p>
-        </div>
-      ) : error && !showForm ? (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <p className="text-red-500">Error: {error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-          >
-            Retry
-          </button>
-        </div>
+      {error && !showForm ? (
+        <ErrorState message={error} onRetry={() => window.location.reload()} />
+      ) : isFirstLoad ? (
+        <TableSkeleton columns={6} />
       ) : filteredToppings.length === 0 ? (
-        <div className="bg-gray-50 border border-gray-200 rounded-md p-8 text-center">
-          <p className="text-gray-600">
-            {toppings.length === 0 ? "No toppings found. Add your first topping!" : "No toppings match your search."}
-          </p>
-        </div>
+        <EmptyState
+          icon={HiSparkles}
+          title={toppings.length === 0 ? "No toppings yet" : "No matching toppings"}
+          message={toppings.length === 0 ? "Add toppings customers can put on their drinks." : "Try a different name."}
+        >
+          {toppings.length === 0 && !showForm && (
+            <button onClick={handleAdd} className="btn-primary">
+              <HiPlus className="h-4 w-4" />
+              Add your first topping
+            </button>
+          )}
+        </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300 text-black text-center bg-white rounded-lg">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3 border border-gray-300 font-semibold">ID</th>
-                <th className="p-3 border border-gray-300 font-semibold">Name</th>
-                <th className="p-3 border border-gray-300 font-semibold">Available</th>
-                <th className="p-3 border border-gray-300 font-semibold">Created</th>
-                <th className="p-3 border border-gray-300 font-semibold">Updated</th>
-                <th className="p-3 border border-gray-300 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredToppings.map((topping) => (
-                <tr key={topping.id} className="hover:bg-gray-50">
-                  <td className="p-3 border border-gray-300 font-medium">{topping.id}</td>
-                  <td className="p-3 border border-gray-300 font-medium">{topping.name}</td>
-                  <td className="p-3 border border-gray-300">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      topping.is_available 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {topping.is_available ? 'Available' : 'Unavailable'}
-                    </span>
-                  </td>
-                  <td className="p-3 border border-gray-300 text-xs">
-                    <div className="whitespace-nowrap">
-                      {formatDateTime(topping.created_at)}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300 text-xs">
-                    <div className="whitespace-nowrap">
-                      {formatDateTime(topping.updated_at)}
-                    </div>
-                  </td>
-                  <td className="p-3 border border-gray-300">
-                    <div className="flex justify-center space-x-2">
-                      <button
-                        onClick={() => handleEdit(topping)}
-                        className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <HiPencil className="w-3 h-3" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(topping.id, topping.name)}
-                        className="bg-red-500 text-white hover:bg-red-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
-                        disabled={loading}
-                      >
-                        <HiTrash className="w-3 h-3" />
-                        Delete
-                      </button>
-                    </div>
-                  </td>
+        <>
+          {/* Table, tablets and up */}
+          <TableCard className="hidden md:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th className="w-full">Name</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Updated</th>
+                  <th className="text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredToppings.map((topping) => (
+                  <tr key={topping.id}>
+                    <td className="cell-id">#{topping.id}</td>
+                    <td className="cell-strong">{topping.name}</td>
+                    <td>
+                      <AvailabilityBadge available={topping.is_available} />
+                    </td>
+                    <td>
+                      <DateTimeCell value={topping.created_at} />
+                    </td>
+                    <td>
+                      <DateTimeCell value={topping.updated_at} />
+                    </td>
+                    <td className="cell-actions">{renderActions(topping)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCard>
+
+          {/* Cards, phones */}
+          <div className="space-y-3 md:hidden">
+            {filteredToppings.map((topping) => (
+              <div key={topping.id} className="surface p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-400">#{topping.id}</p>
+                    <h3 className="truncate font-semibold text-gray-900">{topping.name}</h3>
+                  </div>
+                  <AvailabilityBadge available={topping.is_available} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                  <p className="text-xs text-gray-500">Updated {formatDateTime(topping.updated_at)}</p>
+                  {renderActions(topping)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

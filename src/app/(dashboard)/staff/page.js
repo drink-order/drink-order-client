@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
-import { FaClipboardCheck, FaCoffee, FaUser } from "react-icons/fa";
-import { PiNotificationBold, PiHandWavingBold } from "react-icons/pi";
-import { GiSandsOfTime } from "react-icons/gi";
+import React, { useEffect, useState, Suspense } from "react";
+import { FaClipboardCheck } from "react-icons/fa";
+import { PiCookingPot } from "react-icons/pi";
+import { FiPackage } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import ReceivedOrder from "./component/ReceivedOrder";
@@ -11,6 +11,20 @@ import ReadyToPickup from "./component/ReadyToPickup";
 import Completed from "./component/Completed";
 import Profile from "../../components/UserProfile";
 import SignOutButton from "../../components/Signout";
+import { DashboardShell, TableSkeleton } from "../components/DashboardUI";
+
+const NAV_ITEMS = [
+  { key: "received", label: "Preparing", icon: PiCookingPot },
+  { key: "ready", label: "Ready for Pickup", icon: FiPackage },
+  { key: "completed", label: "Completed", icon: FaClipboardCheck },
+];
+
+const DESCRIPTIONS = {
+  received: "Manage orders that are currently being prepared.",
+  ready: "Handle orders ready for customer pickup.",
+  completed: "View completed order history and print receipts.",
+  profile: "Manage your profile settings and account information.",
+};
 
 export default function StaffDashboard() {
   const { user, loading } = useAuth();
@@ -45,8 +59,8 @@ export default function StaffDashboard() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="spinner h-16 w-16 mx-auto"></div>
-          <p className="mt-6 text-gray-600 text-lg font-medium">Loading your dashboard...</p>
+          <div className="spinner h-12 w-12 mx-auto"></div>
+          <p className="mt-5 text-gray-600 font-medium">Loading your dashboard...</p>
         </div>
       </div>
     );
@@ -60,141 +74,30 @@ export default function StaffDashboard() {
   const userName = user?.username || user?.name || "Staff";
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      {/* Sidebar */}
-      <div className="min-h-screen w-60 bg-white shadow-lg flex flex-col fixed z-10">
-        <div className="p-4 border-b border-gray-200">
-          <h1 className="ml-2 text-lg text-black font-bold flex items-center">
-            <span className="mr-2 p-1">
-              <FaCoffee className="text-primary-ink" />
-            </span>
-            COFFEE SHOP
-          </h1>
-          <p className="text-sm text-gray-500 ml-9">Staff Dashboard</p>
-        </div>
-        
-        <div className="flex-grow">
-          <nav className="mt-4">
-            <ul className="space-y-2 px-4">
-              <li>
-                <button
-                  className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
-                    activeTab === "received"
-                      ? "bg-primary text-secondary shadow-md"
-                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
-                  }`}
-                  onClick={() => handleTabChange("received")}
-                >
-                  <span className="mr-3">
-                    <PiNotificationBold className="w-5 h-5" />
-                  </span>
-                  Preparing Orders
-                </button>
-              </li>
-              <li>
-                <button
-                  className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
-                    activeTab === "ready"
-                      ? "bg-primary text-secondary shadow-md"
-                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
-                  }`}
-                  onClick={() => handleTabChange("ready")}
-                >
-                  <span className="mr-3">
-                    <GiSandsOfTime className="w-5 h-5" />
-                  </span>
-                  Ready for Pickup
-                </button>
-              </li>
-              <li>
-                <button
-                  className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
-                    activeTab === "completed"
-                      ? "bg-primary text-secondary shadow-md"
-                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
-                  }`}
-                  onClick={() => handleTabChange("completed")}
-                >
-                  <span className="mr-3">
-                    <FaClipboardCheck className="w-5 h-5" />
-                  </span>
-                  Completed Orders
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </div>
-
-        {/* Profile Section */}
-        <div className="border-t border-gray-200 p-4">
-          <button
-            className={`w-full flex items-center space-x-3 p-3 rounded-md text-left transition-colors duration-200 ${
-              activeTab === "profile"
-                ? "bg-primary text-secondary shadow-md"
-                : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
-            }`}
-            onClick={() => handleTabChange("profile")}
-          >
-            <div className="flex-shrink-0">
-              <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
-                <FaUser className="w-5 h-5 text-gray-600" />
-              </div>
+    <DashboardShell
+      brand="Coffee Shop"
+      brandSubtitle="Staff dashboard"
+      navItems={NAV_ITEMS}
+      activeTab={activeTab}
+      onTabChange={handleTabChange}
+      profile={{ name: userName, role: "Staff member" }}
+      greeting={`Hello, ${userName} 👋`}
+      description={DESCRIPTIONS[activeTab]}
+    >
+      <Suspense fallback={<TableSkeleton columns={8} />}>
+        {activeTab === "received" && <ReceivedOrder />}
+        {activeTab === "ready" && <ReadyToPickup />}
+        {activeTab === "completed" && <Completed />}
+        {activeTab === "profile" && (
+          <div className="mx-auto max-w-4xl space-y-6">
+            <Profile />
+            <div className="surface p-5 sm:p-6">
+              <h3 className="section-title mb-4">Account actions</h3>
+              <SignOutButton />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-bold truncate">{userName}</p>
-              <p className="text-sm opacity-75">Staff Member</p>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-grow ml-60 min-h-screen">
-        {/* Header */}
-        <div className="bg-white shadow-sm border-b border-gray-200 p-4">
-          <h1 className="text-xl text-black flex items-center">
-            Hello, {userName}
-            <span className="ml-2 p-1">
-              <PiHandWavingBold className="text-primary-ink" />
-            </span>
-            !
-          </h1>
-          <p className="text-gray-600 text-sm mt-1">
-            {activeTab === "received" && "Manage orders that are currently being prepared"}
-            {activeTab === "ready" && "Handle orders ready for customer pickup"}
-            {activeTab === "completed" && "View completed order history and generate receipts"}
-            {activeTab === "profile" && "Manage your profile settings and account information"}
-          </p>
-        </div>
-
-        {/* Tab Content */}
-        <div className="p-0">
-          <Suspense fallback={
-            <div className="flex justify-center items-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              <p className="ml-3 text-gray-600">Loading...</p>
-            </div>
-          }>
-            {activeTab === "received" && <ReceivedOrder />}
-            {activeTab === "ready" && <ReadyToPickup />}
-            {activeTab === "completed" && <Completed />}
-            {activeTab === "profile" && (
-              <div className="p-4">
-                <div className="max-w-4xl mx-auto">
-                  <div className="bg-white rounded-lg shadow-md p-6">
-                    <h2 className="text-2xl font-bold mb-6 text-black">Profile Settings</h2>
-                    <Profile />
-                    <div className="mt-8 pt-6 border-t border-gray-200">
-                      <h3 className="text-lg font-medium text-gray-900 mb-4">Account Actions</h3>
-                      <SignOutButton />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </Suspense>
-        </div>
-      </div>
-    </div>
+          </div>
+        )}
+      </Suspense>
+    </DashboardShell>
   );
 }
