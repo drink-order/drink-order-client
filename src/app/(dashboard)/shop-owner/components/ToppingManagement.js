@@ -11,7 +11,7 @@ import {
   EmptyState,
   ErrorState,
   DateTimeCell,
-  AvailabilityBadge,
+  AvailabilityToggle,
 } from "../../components/DashboardUI";
 
 const ToppingManagement = () => {
@@ -24,6 +24,7 @@ const ToppingManagement = () => {
   const [error, setError] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
   const [formLoading, setFormLoading] = useState(false);
+  const [availabilityUpdate, setAvailabilityUpdate] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -93,9 +94,7 @@ const ToppingManagement = () => {
         const data = await res.json();
         console.log("Fetched toppings:", data.toppings);
         
-        // Sort toppings by current sort option when fetched
-        const sortedToppings = sortToppings(data.toppings || [], sortOption);
-        setToppings(sortedToppings);
+        setToppings(data.toppings || []);
       } catch (error) {
         console.error("Error loading toppings: ", error);
         setError(error.message);
@@ -105,14 +104,10 @@ const ToppingManagement = () => {
     };
 
     getToppings();
-  }, [sortOption]);
+  }, []);
 
   const handleSortChange = (e) => {
-    const option = e.target.value;
-    setSortOption(option);
-    // Sort current toppings with new option
-    const sortedToppings = sortToppings(toppings, option);
-    setToppings(sortedToppings);
+    setSortOption(e.target.value);
   };
 
   // Form handlers
@@ -265,6 +260,52 @@ const ToppingManagement = () => {
     }
   };
 
+  const toggleAvailability = async (topping) => {
+    const available = !topping.is_available;
+    setAvailabilityUpdate(true);
+    setToppings((current) => current.map((entry) =>
+      entry.id === topping.id ? { ...entry, is_available: available } : entry
+    ));
+
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) throw new Error("Authentication token not found");
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/toppings/${topping.id}`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ is_available: available }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Failed to update topping availability");
+      }
+
+      const { topping: updatedTopping } = await res.json();
+      setToppings((current) => current.map((entry) =>
+        entry.id === topping.id ? updatedTopping : entry
+      ));
+    } catch (error) {
+      setToppings((current) => current.map((entry) =>
+        entry.id === topping.id ? topping : entry
+      ));
+      Swal.fire({
+        title: "Topping availability update failed",
+        text: error.message,
+        icon: "error",
+        confirmButtonColor: "#5D4435",
+      });
+    } finally {
+      setAvailabilityUpdate(false);
+    }
+  };
+
   const handleDelete = async (id, name) => {
     try {
       const confirmed = await Swal.fire({
@@ -332,19 +373,28 @@ const ToppingManagement = () => {
   };
 
   // Filter toppings and maintain sort order
-  const filteredToppings = toppings.filter((topping) =>
+  const filteredToppings = sortToppings(toppings, sortOption).filter((topping) =>
     topping.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const isFirstLoad = loading && toppings.length === 0;
 
+  const renderAvailability = (topping) => (
+    <AvailabilityToggle
+      available={Boolean(topping.is_available)}
+      name={topping.name}
+      onToggle={() => toggleAvailability(topping)}
+      disabled={loading || availabilityUpdate || showForm}
+    />
+  );
+
   const renderActions = (topping) => (
     <div className="inline-flex items-center gap-2">
-      <button onClick={() => handleEdit(topping)} className="btn-outline btn-sm" disabled={loading}>
+      <button onClick={() => handleEdit(topping)} className="btn-outline btn-sm" disabled={loading || availabilityUpdate}>
         <HiPencil className="h-3.5 w-3.5" />
         Edit
       </button>
-      <button onClick={() => handleDelete(topping.id, topping.name)} className="btn-danger btn-sm" disabled={loading}>
+      <button onClick={() => handleDelete(topping.id, topping.name)} className="btn-danger btn-sm" disabled={loading || availabilityUpdate}>
         <HiTrash className="h-3.5 w-3.5" />
         Delete
       </button>
@@ -364,7 +414,7 @@ const ToppingManagement = () => {
           onChange={handleSortChange}
           options={["ID Ascending", "ID Descending", "Name A-Z", "Name Z-A"]}
         />
-        <button onClick={handleAdd} className="btn-primary w-full sm:w-auto" disabled={loading}>
+        <button onClick={handleAdd} className="btn-primary w-full sm:w-auto" disabled={loading || availabilityUpdate}>
           <HiPlus className="h-4 w-4" />
           Add topping
         </button>
@@ -454,8 +504,8 @@ const ToppingManagement = () => {
         </EmptyState>
       ) : (
         <>
-          {/* Table, tablets and up */}
-          <TableCard className="hidden md:block">
+          {/* Table, large screens */}
+          <TableCard className="hidden lg:block">
             <table className="data-table">
               <thead>
                 <tr>
@@ -473,7 +523,7 @@ const ToppingManagement = () => {
                     <td className="cell-id">#{topping.id}</td>
                     <td className="cell-strong">{topping.name}</td>
                     <td>
-                      <AvailabilityBadge available={topping.is_available} />
+                      {renderAvailability(topping)}
                     </td>
                     <td>
                       <DateTimeCell value={topping.created_at} />
@@ -488,8 +538,8 @@ const ToppingManagement = () => {
             </table>
           </TableCard>
 
-          {/* Cards, phones */}
-          <div className="space-y-3 md:hidden">
+          {/* Cards, phones and tablets */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
             {filteredToppings.map((topping) => (
               <div key={topping.id} className="surface p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -497,7 +547,7 @@ const ToppingManagement = () => {
                     <p className="text-xs text-gray-400">#{topping.id}</p>
                     <h3 className="truncate font-semibold text-gray-900">{topping.name}</h3>
                   </div>
-                  <AvailabilityBadge available={topping.is_available} />
+                  {renderAvailability(topping)}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
                   <p className="text-xs text-gray-500">Updated {formatDateTime(topping.updated_at)}</p>

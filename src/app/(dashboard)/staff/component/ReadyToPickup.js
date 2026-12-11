@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { PiEyesDuotone, PiPackage } from "react-icons/pi";
 import { MdVisibility, MdCheckCircle } from "react-icons/md";
 import { FiPackage } from "react-icons/fi";
@@ -15,6 +15,9 @@ import {
   ErrorState,
   OrderStatusBadge,
 } from "../../components/DashboardUI";
+import { escapeHtml } from "../../components/escapeHtml";
+import { useOrderPolling } from "./useOrderPolling";
+import { confirmOrderCancellation } from "./confirmOrderCancellation";
 
 const ReadyToPickup = () => {
   const [orders, setOrders] = useState([]);
@@ -22,11 +25,13 @@ const ReadyToPickup = () => {
   const [sortOption, setSortOption] = useState("Newest");
   const [loading, setLoading] = useState(true); // true so the first paint shows the loading rows, not "no data"
   const [error, setError] = useState(null);
+  const updatingOrder = useRef(false);
 
   const statusOptions = [
     { value: 'preparing', label: 'Preparing', color: 'bg-primary-soft text-secondary' },
     { value: 'ready_for_pickup', label: 'Ready for Pickup', color: 'bg-blue-100 text-blue-800' },
-    { value: 'completed', label: 'Completed', color: 'bg-green-100 text-green-800' }
+    { value: 'completed', label: 'Completed', color: 'bg-green-100 text-green-800' },
+    { value: 'cancelled', label: 'Cancelled', color: 'bg-red-100 text-red-800' }
   ];
 
   // Sugar level display mapping
@@ -62,10 +67,10 @@ const ReadyToPickup = () => {
         return new Date(b.created_at) - new Date(a.created_at);
       } else if (sortType === "Oldest") {
         return new Date(a.created_at) - new Date(b.created_at);
-      } else if (sortType === "ID Ascending") {
-        return a.id - b.id;
-      } else if (sortType === "ID Descending") {
-        return b.id - a.id;
+      } else if (sortType === "Order number ascending") {
+        return (a.order_number || "").localeCompare(b.order_number || "");
+      } else if (sortType === "Order number descending") {
+        return (b.order_number || "").localeCompare(a.order_number || "");
       } else if (sortType === "Amount High-Low") {
         return parseFloat(b.total_price) - parseFloat(a.total_price);
       } else if (sortType === "Amount Low-High") {
@@ -75,17 +80,18 @@ const ReadyToPickup = () => {
     });
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (signal, background) => {
+    if (updatingOrder.current) return;
+
     try {
-      setLoading(true);
-      setError(null);
+      if (!background) setLoading(true);
 
       const token = localStorage.getItem("auth_token");
       if (!token) {
         throw new Error("Authentication token not found. Please log in again.");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=ready_for_pickup`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=ready_for_pickup&active=1`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
@@ -93,6 +99,7 @@ const ReadyToPickup = () => {
         },
         credentials: "include",
         cache: "no-store",
+        signal,
       });
 
       if (!res.ok) {
@@ -103,7 +110,7 @@ const ReadyToPickup = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched ready orders:", data);
+      if (signal.aborted) return;
       
       // Transform and sort orders - handle proper backend structure
       const transformedOrders = (data.orders || data)
@@ -119,17 +126,18 @@ const ReadyToPickup = () => {
 
       const sortedOrders = sortOrders(transformedOrders, sortOption);
       setOrders(sortedOrders);
+      setError(null);
     } catch (error) {
-      console.error("Error fetching orders:", error);
-      setError(error.message);
+      if (!signal.aborted && (!background || orders.length === 0)) {
+        console.error("Error fetching orders:", error);
+        setError(error.message);
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted && !background) setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchOrders();
-  }, [sortOption]);
+  const { refreshOrders, cancelRefresh } = useOrderPolling(fetchOrders, sortOption);
 
   const handleSortChange = (e) => {
     const option = e.target.value;
@@ -139,7 +147,11 @@ const ReadyToPickup = () => {
     setOrders(sortedOrders);
   };
 
-  const updateOrderStatus = async (orderId, newStatus) => {
+  const updateOrderStatus = async (order, newStatus) => {
+    if (updatingOrder.current) return;
+    updatingOrder.current = true;
+    cancelRefresh();
+
     try {
       setLoading(true);
       
@@ -148,7 +160,7 @@ const ReadyToPickup = () => {
         throw new Error("Authentication token not found");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${orderId}/status`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${order.id}/status`, {
         method: "PATCH",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -162,33 +174,23 @@ const ReadyToPickup = () => {
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || 'Failed to update order status');
       }
 
-      // Update local state
-      setOrders(prevOrders => 
-        prevOrders.map(order => 
-          order.id === orderId 
-            ? { ...order, order_status: newStatus }
-            : order
-        )
-      );
+      if (newStatus !== 'ready_for_pickup') {
+        setOrders(prevOrders => prevOrders.filter(currentOrder => currentOrder.id !== order.id));
+      }
 
       // Show success message
       const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label || newStatus;
       Swal.fire({
         title: 'Success!',
-        text: `Order #${orderId} status updated to ${statusLabel}`,
+        text: `Order ${order.order_number || 'N/A'} status updated to ${statusLabel}`,
         icon: 'success',
         timer: 2000,
         showConfirmButton: false,
       });
-
-      // If moved to different status, remove from current view
-      if (newStatus !== 'ready_for_pickup') {
-        setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
-      }
 
     } catch (error) {
       console.error('Error updating order status:', error);
@@ -199,28 +201,35 @@ const ReadyToPickup = () => {
         confirmButtonText: 'OK',
       });
     } finally {
+      updatingOrder.current = false;
       setLoading(false);
     }
   };
 
-  const markAsCompleted = async (orderId) => {
+  const markAsCompleted = async (order) => {
     try {
       const confirmed = await Swal.fire({
         title: 'Mark as Completed?',
-        text: `Mark order #${orderId} as completed and delivered?`,
+        text: `Mark order ${order.order_number || 'N/A'} as completed and delivered?`,
         icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#10B981',
+        confirmButtonColor: '#5D4435',
         cancelButtonColor: '#6B7280',
         confirmButtonText: 'Yes, Complete Order',
         cancelButtonText: 'Cancel',
       });
 
       if (confirmed.isConfirmed) {
-        await updateOrderStatus(orderId, 'completed');
+        await updateOrderStatus(order, 'completed');
       }
     } catch (error) {
       console.error('Error in markAsCompleted:', error);
+    }
+  };
+
+  const cancelOrder = async (order) => {
+    if (await confirmOrderCancellation(order.order_number)) {
+      await updateOrderStatus(order, "cancelled");
     }
   };
 
@@ -246,21 +255,21 @@ const ReadyToPickup = () => {
       const items = order.order_items || order.orderItems || [];
       const itemsHtml = items.map(item => `
         <div style="text-align: left; margin: 8px 0; padding: 8px; background: #f8f9fa; border-radius: 4px;">
-          <strong>${item.product_size?.product?.name || 'Unknown Product'}</strong><br>
-          <small>Size: ${item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard')} | Quantity: ${item.quantity}</small><br>
-          <small>Sugar Level: ${sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular'}</small><br>
-          ${item.toppings?.length > 0 ? `<small>Toppings: ${item.toppings.map(t => t.topping?.name).join(', ')}</small><br>` : ''}
+          <strong>${escapeHtml(item.product_size?.product?.name || 'Unknown Product')}</strong><br>
+          <small>Size: ${escapeHtml(item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard'))} | Quantity: ${escapeHtml(item.quantity)}</small><br>
+          <small>Sugar Level: ${escapeHtml(sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular')}</small><br>
+          ${item.toppings?.length > 0 ? `<small>Toppings: ${escapeHtml(item.toppings.map(t => t.topping?.name).join(', '))}</small><br>` : ''}
           <small>Unit Price: $${parseFloat(item.unit_price || 0).toFixed(2)}</small>
         </div>
       `).join('') || '<p>No items found</p>';
 
       Swal.fire({
-        title: `Order #${order.id} Details`,
+        titleText: `Order ${order.order_number || 'N/A'} Details`,
         html: `
           <div style="text-align: left;">
-            <p><strong>Customer:</strong> ${order.customer_name || order.user?.name || order.user?.username || 'Guest'}</p>
-            <p><strong>Order Number:</strong> ${order.order_number || 'N/A'}</p>
-            <p><strong>Date:</strong> ${formatDateTime(order.created_at)}</p>
+            <p><strong>Customer:</strong> ${escapeHtml(order.customer_name || order.user?.name || order.user?.username || 'Guest')}</p>
+            <p><strong>Order Number:</strong> ${escapeHtml(order.order_number || 'N/A')}</p>
+            <p><strong>Date:</strong> ${escapeHtml(formatDateTime(order.created_at))}</p>
             <p><strong>Status:</strong> <span style="background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 12px; font-size: 12px;">Ready for Pickup</span></p>
             <p><strong>Total:</strong> $${parseFloat(order.total_price || 0).toFixed(2)}</p>
             <hr style="margin: 16px 0;">
@@ -274,11 +283,11 @@ const ReadyToPickup = () => {
         showCancelButton: true,
         confirmButtonText: 'Mark as Completed',
         cancelButtonText: 'Close',
-        confirmButtonColor: '#10B981',
+        confirmButtonColor: '#5D4435',
         cancelButtonColor: '#6B7280',
       }).then((result) => {
         if (result.isConfirmed) {
-          markAsCompleted(order.id);
+          markAsCompleted(order);
         }
       });
 
@@ -295,7 +304,6 @@ const ReadyToPickup = () => {
 
   // Filter orders
   const filteredOrders = orders.filter((order) =>
-    String(order.id).includes(searchTerm) ||
     order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -323,14 +331,17 @@ const ReadyToPickup = () => {
   );
 
   const renderActions = (order) => (
-    <div className="inline-flex items-center gap-2">
+    <div className="inline-flex flex-wrap items-center gap-2">
       <button onClick={() => viewOrderDetails(order.id)} className="btn-outline btn-sm" disabled={loading}>
         <MdVisibility className="h-4 w-4" />
         View
       </button>
-      <button onClick={() => markAsCompleted(order.id)} className="btn-success btn-sm" disabled={loading}>
+      <button onClick={() => markAsCompleted(order)} className="btn-success btn-sm" disabled={loading}>
         <MdCheckCircle className="h-4 w-4" />
         Complete
+      </button>
+      <button onClick={() => cancelOrder(order)} className="btn-danger btn-sm" disabled={loading}>
+        Cancel order
       </button>
     </div>
   );
@@ -343,14 +354,14 @@ const ReadyToPickup = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search order or customer"
         />
-        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "ID Ascending", "ID Descending", "Amount High-Low", "Amount Low-High"]} />
-        <RefreshButton onClick={fetchOrders} loading={loading} />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "Order number ascending", "Order number descending", "Amount High-Low", "Amount Low-High"]} />
+        <RefreshButton onClick={refreshOrders} loading={loading} />
       </PageHeader>
 
       {error ? (
-        <ErrorState message={error} onRetry={fetchOrders} />
+        <ErrorState message={error} onRetry={refreshOrders} />
       ) : isFirstLoad ? (
-        <TableSkeleton columns={8} />
+        <TableSkeleton columns={7} />
       ) : filteredOrders.length === 0 ? (
         <EmptyState
           icon={FiPackage}
@@ -364,7 +375,6 @@ const ReadyToPickup = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Order</th>
                   <th>Order number</th>
                   <th>Customer</th>
                   <th>Date &amp; time</th>
@@ -377,7 +387,6 @@ const ReadyToPickup = () => {
               <tbody>
                 {filteredOrders.map((order) => (
                   <tr key={order.id}>
-                    <td className="cell-id">#{order.id}</td>
                     <td className="cell-strong whitespace-nowrap">{order.order_number || 'N/A'}</td>
                     <td>
                       <div className="max-w-[10rem] truncate" title={order.customer_name}>{order.customer_name}</div>
@@ -400,8 +409,7 @@ const ReadyToPickup = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900">
-                      #{order.id}
-                      {order.order_number && <span className="ml-2 font-normal text-gray-500">{order.order_number}</span>}
+                      {order.order_number || 'N/A'}
                     </p>
                     <p className="truncate text-sm text-gray-600">{order.customer_name}</p>
                     <p className="text-xs text-gray-400">{order.formattedDate}</p>

@@ -334,3 +334,22 @@ export function AvailabilityBadge({ available = false }) {
     </span>
   );
 }
+
+export function AvailabilityToggle({ available = false, name = "", onToggle = () => {}, disabled = false }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={available}
+      aria-label={`Availability for ${name}`}
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+      onClick={onToggle}
+      disabled={disabled}
+    >
+      <span aria-hidden="true" className={`inline-flex h-4 w-7 items-center rounded-full ${available ? "bg-primary" : "bg-gray-400"}`}>
+        <span className={`h-3 w-3 rounded-full bg-white transition-transform ${available ? "translate-x-3.5" : "translate-x-0.5"}`} />
+      </span>
+      <AvailabilityBadge available={available} />
+    </button>
+  );
+}

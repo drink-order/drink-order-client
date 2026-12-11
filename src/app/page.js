@@ -9,9 +9,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./context/AuthContext";
 import { useProducts } from "./context/ProductsContext";
+import { useCart } from "./context/CartContext";
+import { useGuest } from "./context/GuestContext";
+import { unauthenticatedPath } from "../utils/guestSession";
 
 export default function Home() {
   const { user, loading } = useAuth();
+  const { count, total } = useCart();
+  const { guestSession, getTimeRemaining } = useGuest();
+  const [timeRemaining, setTimeRemaining] = useState(null);
   const { products, categories, loading: productsLoading, error, lastFetch } = useProducts();
   const router = useRouter();
   const [selectedDrink, setSelectedDrink] = useState(null);
@@ -47,10 +53,18 @@ export default function Home() {
   // Authentication check - redirect if not authenticated
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/sign-in");
+      router.replace(unauthenticatedPath());
       return;
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    if (user?.role !== "guest" || !guestSession) return;
+    const updateTime = () => setTimeRemaining(getTimeRemaining());
+    updateTime();
+    const timer = setInterval(updateTime, 15000);
+    return () => clearInterval(timer);
+  }, [user?.role, guestSession, getTimeRemaining]);
 
   // Role-based routing
   useEffect(() => {
@@ -148,10 +162,17 @@ export default function Home() {
             <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-green-500"></span>
           </Link>
         </div>
+        {user.role === "guest" && guestSession && timeRemaining && (
+          <div className="mx-auto max-w-6xl px-4 pb-3 sm:px-6">
+            <span className={`chip px-2.5 py-1 text-xs ${timeRemaining.totalMinutes < 10 ? "border-amber-300 bg-amber-50 text-amber-900" : ""}`}>
+              Table {guestSession.tableNumber} · {timeRemaining.hours > 0 && `${timeRemaining.hours}h `}{timeRemaining.totalMinutes === 0 ? "<1" : timeRemaining.minutes}m left
+            </span>
+          </div>
+        )}
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pb-28">
+      <main className={`flex-1 ${count > 0 ? "pb-40" : "pb-28"}`}>
         <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
           <CategorySelector
             drinks={products}
@@ -170,6 +191,13 @@ export default function Home() {
         )}
       </main>
       
+      {count > 0 && !selectedDrink && (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4 pb-2">
+          <Link href="/cart" className="btn-primary w-full shadow-lg">
+            View cart · {count} {count === 1 ? "item" : "items"} · ${total.toFixed(2)}
+          </Link>
+        </div>
+      )}
       <FloatingOrderButton />
     </div>
   );

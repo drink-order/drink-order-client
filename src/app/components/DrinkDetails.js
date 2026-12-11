@@ -5,19 +5,22 @@ import CounterInput from "./CounterInput";
 import { useAuth } from "../context/AuthContext";
 import { useRouter } from "next/navigation";
 import { HiArrowLeft, HiLocationMarker } from "react-icons/hi";
+import { useCart } from "../context/CartContext";
+import useOrderLocation from "../../hooks/useOrderLocation";
+import { createCartLine, getSizeLabel } from "../../utils/cart";
+import { handleGuestSessionResponse, unauthenticatedPath } from "../../utils/guestSession";
 
 const DrinkDetails = ({ drink, onBack }) => {
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState(null);
   const [selectedToppings, setSelectedToppings] = useState([]);
   const [selectedSugarLevel, setSelectedSugarLevel] = useState("100%");
-  const [canOrder, setCanOrder] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [locationLoading, setLocationLoading] = useState(false);
-  const [locationChecked, setLocationChecked] = useState(false);
   const { user } = useAuth();
+  const { addToCart } = useCart();
+  const { canOrder, loading: locationLoading, error: locationError, checkLocation } = useOrderLocation(user?.role);
   const router = useRouter();
 
   // Sugar level options
@@ -36,168 +39,15 @@ const DrinkDetails = ({ drink, onBack }) => {
     }
   }, [drink]);
 
-  // Check user location when component mounts
-  useEffect(() => {
-    const checkLocation = async () => {
-      setErrorMessage("");
-      setLocationLoading(true);
-
-      if (!user) {
-        setErrorMessage("You need to be logged in to place an order.");
-        setLocationLoading(false);
-        return;
-      }
-
-      try {
-        // Check if geolocation is supported
-        if (!navigator.geolocation) {
-          setErrorMessage("Geolocation is not supported by this browser.");
-          setCanOrder(false);
-          setLocationLoading(false);
-          return;
-        }
-
-        // Get user's current position
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            const { latitude, longitude } = position.coords;
-            
-            try {
-              // Send location to your API for verification
-              const response = await fetch('/shop-location/api/location', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ latitude, longitude })
-              });
-
-              const data = await response.json();
-              
-              if (data.status === 'success') {
-                setCanOrder(true);
-                setLocationChecked(true);
-              } else {
-                setCanOrder(false);
-                setErrorMessage(data.message || "You are too far from the shop to place an order.");
-              }
-            } catch (error) {
-              console.error('Location verification error:', error);
-              setErrorMessage("Failed to verify location. Please try again.");
-              setCanOrder(false);
-            } finally {
-              setLocationLoading(false);
-            }
-          },
-          (error) => {
-            console.error('Geolocation error:', error);
-            let message = "Unable to get your location. ";
-            
-            switch(error.code) {
-              case error.PERMISSION_DENIED:
-                message += "Please allow location access to place an order.";
-                break;
-              case error.POSITION_UNAVAILABLE:
-                message += "Location information is unavailable.";
-                break;
-              case error.TIMEOUT:
-                message += "Location request timed out.";
-                break;
-              default:
-                message += "An unknown error occurred.";
-                break;
-            }
-            
-            setErrorMessage(message);
-            setCanOrder(false);
-            setLocationLoading(false);
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 300000 // 5 minutes
-          }
-        );
-      } catch (error) {
-        console.error('Location check error:', error);
-        setErrorMessage("Failed to check location. Please try again.");
-        setCanOrder(false);
-        setLocationLoading(false);
-      }
-    };
-
-    checkLocation();
-  }, [user]);
-
-  // Manual location check function
-  const recheckLocation = () => {
-    setLocationChecked(false);
-    setCanOrder(false);
-    setErrorMessage("");
-    
-    // Re-run the location check
-    const checkLocation = async () => {
-      setLocationLoading(true);
-
-      try {
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            const { latitude, longitude } = position.coords;
-            
-            try {
-              const response = await fetch('/shop-location/api/location', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ latitude, longitude })
-              });
-
-              const data = await response.json();
-              
-              if (data.status === 'success') {
-                setCanOrder(true);
-                setLocationChecked(true);
-                setSuccessMessage("Location verified! You can now place orders.");
-                setTimeout(() => setSuccessMessage(""), 3000);
-              } else {
-                setCanOrder(false);
-                setErrorMessage(data.message || "You are too far from the shop to place an order.");
-              }
-            } catch (error) {
-              console.error('Location verification error:', error);
-              setErrorMessage("Failed to verify location. Please try again.");
-              setCanOrder(false);
-            } finally {
-              setLocationLoading(false);
-            }
-          },
-          (error) => {
-            console.error('Geolocation error:', error);
-            setErrorMessage("Unable to get your location. Please allow location access.");
-            setCanOrder(false);
-            setLocationLoading(false);
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0 // Force fresh location
-          }
-        );
-      } catch (error) {
-        console.error('Location recheck error:', error);
-        setErrorMessage("Failed to check location. Please try again.");
-        setCanOrder(false);
-        setLocationLoading(false);
-      }
-    };
-
-    checkLocation();
+  const handleAddToCart = () => {
+    if (!selectedSize || !drink.isAvailable) return;
+    addToCart(createCartLine(drink, selectedSize, selectedToppings, selectedSugarLevel, quantity));
+    onBack();
   };
 
   const handlePlaceOrder = async () => {
     if (!user) {
-      router.push("/sign-in");
+      router.push(unauthenticatedPath());
       return;
     }
 
@@ -258,6 +108,7 @@ const DrinkDetails = ({ drink, onBack }) => {
       });
 
       if (!response.ok) {
+        if (await handleGuestSessionResponse(response, token)) return;
         const errorData = await response.json();
         console.error("Order API error:", errorData);
         throw new Error(errorData.message || 'Failed to place order');
@@ -310,7 +161,7 @@ const DrinkDetails = ({ drink, onBack }) => {
     return (total * quantity).toFixed(2);
   };
 
-  const orderDisabled = loading || !selectedSize || !drink.isAvailable || !canOrder;
+  const orderDisabled = loading || !!successMessage || !selectedSize || !drink.isAvailable || !canOrder;
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-gray-50">
@@ -365,13 +216,13 @@ const DrinkDetails = ({ drink, onBack }) => {
         <div className="mx-auto max-w-2xl space-y-7 px-5 pb-8 pt-6">
 
           {/* Location Status */}
-          <div aria-live="polite">
+          {user?.role !== "guest" && <div aria-live="polite">
             {locationLoading ? (
               <div className="flex items-center rounded-2xl border border-blue-200 bg-blue-50 p-4">
                 <div className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
                 <p className="font-medium text-blue-700">Checking your location...</p>
               </div>
-            ) : locationChecked && canOrder ? (
+            ) : canOrder ? (
               <div className="flex items-center rounded-2xl border border-green-200 bg-green-50 p-4">
                 <HiLocationMarker className="mr-2 h-5 w-5 text-green-600" />
                 <p className="font-medium text-green-700">Location verified ✓</p>
@@ -383,7 +234,10 @@ const DrinkDetails = ({ drink, onBack }) => {
                   <p className="font-medium text-red-700">Location required</p>
                 </div>
                 <button
-                  onClick={recheckLocation}
+                  onClick={() => {
+                    setErrorMessage("");
+                    void checkLocation();
+                  }}
                   disabled={locationLoading}
                   className="btn flex-shrink-0 bg-red-100 text-red-700 hover:bg-red-200"
                 >
@@ -391,7 +245,7 @@ const DrinkDetails = ({ drink, onBack }) => {
                 </button>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Size Selection */}
           {drink.sizes && drink.sizes.length > 0 && (
@@ -409,11 +263,13 @@ const DrinkDetails = ({ drink, onBack }) => {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <span className="font-semibold capitalize text-gray-900">
-                          {size.size}
+                          {getSizeLabel(size.size)}
                         </span>
-                        <p className="mt-1 text-sm text-gray-500">
-                          Perfect for {size.size === 'small' ? 'a quick boost' : size.size === 'medium' ? 'regular enjoyment' : 'sharing or extra energy'}
-                        </p>
+                        {size.size !== "none" && (
+                          <p className="mt-1 text-sm text-gray-500">
+                            Perfect for {size.size === 'small' ? 'a quick boost' : size.size === 'medium' ? 'regular enjoyment' : 'sharing or extra energy'}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-lg font-bold text-secondary">
@@ -523,9 +379,9 @@ const DrinkDetails = ({ drink, onBack }) => {
           )}
 
           {/* Error/Success Messages */}
-          {errorMessage && (
+          {(errorMessage || locationError) && (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4" role="alert">
-              <p className="font-medium text-red-700">{errorMessage}</p>
+              <p className="font-medium text-red-700">{errorMessage || locationError}</p>
             </div>
           )}
           {successMessage && (
@@ -557,6 +413,14 @@ const DrinkDetails = ({ drink, onBack }) => {
               <CounterInput value={quantity} onChange={setQuantity} />
             </div>
           </div>
+
+          <button
+            onClick={handleAddToCart}
+            disabled={loading || !!successMessage || !selectedSize || !drink.isAvailable}
+            className="btn-outline w-full"
+          >
+            Add to cart
+          </button>
 
           {/* Place Order Button */}
           <button

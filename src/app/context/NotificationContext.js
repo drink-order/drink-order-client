@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useCallback, useState, useEffect } from 'react';
 import useUnifiedPolling from '../../hooks/useUnifiedPolling';
 import { useAuth } from './AuthContext';
+import { handleGuestSessionResponse } from '../../utils/guestSession';
 
 const NotificationContext = createContext();
 
@@ -178,11 +179,14 @@ export const NotificationProvider = ({ children }) => {
           method: 'PATCH',
           headers: {
             'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
         }
       );
 
+      if (await handleGuestSessionResponse(response, token)) return;
       if (response.ok) {
         refreshData(); // Refresh unified data
       }
@@ -202,11 +206,14 @@ export const NotificationProvider = ({ children }) => {
           method: 'PATCH',
           headers: {
             'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
         }
       );
 
+      if (await handleGuestSessionResponse(response, token)) return;
       if (response.ok) {
         refreshData(); // Refresh unified data
       }

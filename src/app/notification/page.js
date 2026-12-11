@@ -3,9 +3,12 @@
 import React, { useState } from "react";
 import useNotifications from "../../hooks/useNotifications";
 import { useAuth } from "../context/AuthContext";
+import { useRouter } from "next/navigation";
+import { unauthenticatedPath } from "../../utils/guestSession";
 
 const Notification = () => {
   const { user } = useAuth();
+  const router = useRouter();
   const [filter, setFilter] = useState('all');
   
   const { 
@@ -31,7 +34,8 @@ const Notification = () => {
 
   const formatTimeAgo = (timestamp) => {
     const now = new Date();
-    const notificationTime = new Date(timestamp);
+    const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(timestamp);
+    const notificationTime = new Date(hasZone ? timestamp : `${String(timestamp).replace(" ", "T")}Z`);
     const diffInMinutes = Math.floor((now - notificationTime) / (1000 * 60));
     
     if (diffInMinutes < 1) return 'Just now';
@@ -49,21 +53,6 @@ const Notification = () => {
     }
   };
 
-  // FIXED: Extract order ID from notification
-  const getOrderDisplayText = (notification) => {
-    if (notification.order_id) {
-      return `Order #${notification.order_id}`;
-    }
-    
-    // Fallback: extract order ID from message
-    const orderIdMatch = notification.message.match(/#(\d+)/);
-    if (orderIdMatch) {
-      return `Order #${orderIdMatch[1]}`;
-    }
-    
-    return null;
-  };
-
   const handleNotificationClick = async (notification) => {
     if (!notification.read) {
       try {
@@ -71,6 +60,9 @@ const Notification = () => {
       } catch (error) {
         console.error('Failed to mark notification as read:', error);
       }
+    }
+    if (notification.order_id && unauthenticatedPath() !== '/session-expired') {
+      router.push(`/OrderSuc?orderId=${notification.order_id}`);
     }
   };
 
@@ -187,8 +179,6 @@ const Notification = () => {
           ) : (
             <div className="divide-y divide-gray-100">
               {filteredNotifications.map((notification) => {
-                const orderDisplayText = getOrderDisplayText(notification);
-                
                 return (
                   <div
                     key={notification.id}
@@ -224,12 +214,6 @@ const Notification = () => {
                               <span className="badge capitalize bg-gray-100 text-gray-600 font-medium">
                                 {notification.type}
                               </span>
-                              {/* FIXED: Show Order #ID instead of order number */}
-                              {orderDisplayText && (
-                                <span className="badge bg-primary-light text-secondary font-medium">
-                                  {orderDisplayText}
-                                </span>
-                              )}
                             </div>
                           </div>
                           

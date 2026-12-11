@@ -1,7 +1,7 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { PiEyesDuotone, PiCookingPot } from "react-icons/pi";
-import { HiPlus } from "react-icons/hi";
+import { HiPlus, HiVolumeOff, HiVolumeUp } from "react-icons/hi";
 import { MdVisibility, MdFastfood } from "react-icons/md";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
@@ -15,6 +15,10 @@ import {
   EmptyState,
   ErrorState,
 } from "../../components/DashboardUI";
+import { escapeHtml } from "../../components/escapeHtml";
+import { useOrderPolling } from "./useOrderPolling";
+import { confirmOrderCancellation } from "./confirmOrderCancellation";
+import { useNewOrderAlerts } from "./useNewOrderAlerts";
 
 const ReceivedOrder = () => {
   const router = useRouter();
@@ -23,11 +27,14 @@ const ReceivedOrder = () => {
   const [sortOption, setSortOption] = useState("Newest");
   const [loading, setLoading] = useState(true); // true so the first paint shows the loading rows, not "no data"
   const [error, setError] = useState(null);
+  const updatingOrder = useRef(false);
+  const { muted, toggleMuted, newOrderIds, notifyNewOrders } = useNewOrderAlerts();
 
   const statusOptions = [
     { value: 'preparing', label: 'Preparing', color: 'bg-primary-soft text-secondary' },
     { value: 'ready_for_pickup', label: 'Ready for Pickup', color: 'bg-blue-100 text-blue-800' },
-    { value: 'completed', label: 'Completed', color: 'bg-green-100 text-green-800' }
+    { value: 'completed', label: 'Completed', color: 'bg-green-100 text-green-800' },
+    { value: 'cancelled', label: 'Cancelled', color: 'bg-red-100 text-red-800' }
   ];
 
   // Sugar level display mapping
@@ -63,10 +70,10 @@ const ReceivedOrder = () => {
         return new Date(b.created_at) - new Date(a.created_at);
       } else if (sortType === "Oldest") {
         return new Date(a.created_at) - new Date(b.created_at);
-      } else if (sortType === "ID Ascending") {
-        return a.id - b.id;
-      } else if (sortType === "ID Descending") {
-        return b.id - a.id;
+      } else if (sortType === "Order number ascending") {
+        return (a.order_number || "").localeCompare(b.order_number || "");
+      } else if (sortType === "Order number descending") {
+        return (b.order_number || "").localeCompare(a.order_number || "");
       } else if (sortType === "Amount High-Low") {
         return parseFloat(b.total_price) - parseFloat(a.total_price);
       } else if (sortType === "Amount Low-High") {
@@ -76,17 +83,18 @@ const ReceivedOrder = () => {
     });
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (signal, background) => {
+    if (updatingOrder.current) return;
+
     try {
-      setLoading(true);
-      setError(null);
+      if (!background) setLoading(true);
 
       const token = localStorage.getItem("auth_token");
       if (!token) {
         throw new Error("Authentication token not found. Please log in again.");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=preparing`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=preparing&active=1`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
@@ -94,6 +102,7 @@ const ReceivedOrder = () => {
         },
         credentials: "include",
         cache: "no-store",
+        signal,
       });
 
       if (!res.ok) {
@@ -104,7 +113,7 @@ const ReceivedOrder = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched orders:", data);
+      if (signal.aborted) return;
       
       // Transform and sort orders - handle proper backend structure
       const transformedOrders = (data.orders || data)
@@ -120,17 +129,19 @@ const ReceivedOrder = () => {
 
       const sortedOrders = sortOrders(transformedOrders, sortOption);
       setOrders(sortedOrders);
+      setError(null);
+      notifyNewOrders(sortedOrders);
     } catch (error) {
-      console.error("Error fetching orders:", error);
-      setError(error.message);
+      if (!signal.aborted && (!background || orders.length === 0)) {
+        console.error("Error fetching orders:", error);
+        setError(error.message);
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted && !background) setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchOrders();
-  }, [sortOption]);
+  const { refreshOrders, cancelRefresh } = useOrderPolling(fetchOrders, sortOption);
 
   const handleSortChange = (e) => {
     const option = e.target.value;
@@ -140,7 +151,11 @@ const ReceivedOrder = () => {
     setOrders(sortedOrders);
   };
 
-  const updateOrderStatus = async (orderId, newStatus) => {
+  const updateOrderStatus = async (order, newStatus) => {
+    if (updatingOrder.current) return;
+    updatingOrder.current = true;
+    cancelRefresh();
+
     try {
       setLoading(true);
       
@@ -149,7 +164,7 @@ const ReceivedOrder = () => {
         throw new Error("Authentication token not found");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${orderId}/status`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${order.id}/status`, {
         method: "PATCH",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -163,33 +178,23 @@ const ReceivedOrder = () => {
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || 'Failed to update order status');
       }
 
-      // Update local state
-      setOrders(prevOrders => 
-        prevOrders.map(order => 
-          order.id === orderId 
-            ? { ...order, order_status: newStatus }
-            : order
-        )
-      );
+      if (newStatus !== 'preparing') {
+        setOrders(prevOrders => prevOrders.filter(currentOrder => currentOrder.id !== order.id));
+      }
 
       // Show success message
       const statusLabel = statusOptions.find(opt => opt.value === newStatus)?.label || newStatus;
       Swal.fire({
         title: 'Success!',
-        text: `Order #${orderId} status updated to ${statusLabel}`,
+        text: `Order ${order.order_number || 'N/A'} status updated to ${statusLabel}`,
         icon: 'success',
         timer: 2000,
         showConfirmButton: false,
       });
-
-      // If moved to different status, remove from current view
-      if (newStatus !== 'preparing') {
-        setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
-      }
 
     } catch (error) {
       console.error('Error updating order status:', error);
@@ -200,6 +205,7 @@ const ReceivedOrder = () => {
         confirmButtonText: 'OK',
       });
     } finally {
+      updatingOrder.current = false;
       setLoading(false);
     }
   };
@@ -226,21 +232,21 @@ const ReceivedOrder = () => {
       const items = order.order_items || order.orderItems || [];
       const itemsHtml = items.map(item => `
         <div style="text-align: left; margin: 8px 0; padding: 8px; background: #f8f9fa; border-radius: 4px;">
-          <strong>${item.product_size?.product?.name || 'Unknown Product'}</strong><br>
-          <small>Size: ${item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard')} | Quantity: ${item.quantity}</small><br>
-          <small>Sugar Level: ${sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular'}</small><br>
-          ${item.toppings?.length > 0 ? `<small>Toppings: ${item.toppings.map(t => t.topping?.name).join(', ')}</small><br>` : ''}
+          <strong>${escapeHtml(item.product_size?.product?.name || 'Unknown Product')}</strong><br>
+          <small>Size: ${escapeHtml(item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard'))} | Quantity: ${escapeHtml(item.quantity)}</small><br>
+          <small>Sugar Level: ${escapeHtml(sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular')}</small><br>
+          ${item.toppings?.length > 0 ? `<small>Toppings: ${escapeHtml(item.toppings.map(t => t.topping?.name).join(', '))}</small><br>` : ''}
           <small>Unit Price: $${parseFloat(item.unit_price || 0).toFixed(2)}</small>
         </div>
       `).join('') || '<p>No items found</p>';
 
       Swal.fire({
-        title: `Order #${order.id} Details`,
+        titleText: `Order ${order.order_number || 'N/A'} Details`,
         html: `
           <div style="text-align: left;">
-            <p><strong>Customer:</strong> ${order.customer_name || order.user?.name || order.user?.username || 'Guest'}</p>
-            <p><strong>Order Number:</strong> ${order.order_number || 'N/A'}</p>
-            <p><strong>Date:</strong> ${formatDateTime(order.created_at)}</p>
+            <p><strong>Customer:</strong> ${escapeHtml(order.customer_name || order.user?.name || order.user?.username || 'Guest')}</p>
+            <p><strong>Order Number:</strong> ${escapeHtml(order.order_number || 'N/A')}</p>
+            <p><strong>Date:</strong> ${escapeHtml(formatDateTime(order.created_at))}</p>
             <p><strong>Status:</strong> <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 12px; font-size: 12px;">Preparing</span></p>
             <p><strong>Total:</strong> $${parseFloat(order.total_price || 0).toFixed(2)}</p>
             <hr style="margin: 16px 0;">
@@ -266,7 +272,6 @@ const ReceivedOrder = () => {
 
   // Filter orders
   const filteredOrders = orders.filter((order) =>
-    String(order.id).includes(searchTerm) ||
     order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -276,26 +281,38 @@ const ReceivedOrder = () => {
   const isFirstLoad = loading && orders.length === 0;
 
   const renderItems = (order) => (
-    <div className="max-w-[14rem] space-y-0.5">
-      {order.items?.slice(0, 2).map((item, idx) => (
-        <div key={idx} className="truncate text-xs text-gray-700">
-          <span className="font-semibold text-gray-900">{item.quantity}×</span>{" "}
-          {item.product_size?.product?.name || 'Unknown'}
-        </div>
-      ))}
-      {order.items?.length > 2 && (
-        <div className="text-xs font-medium text-primary-ink">+{order.items.length - 2} more</div>
-      )}
-    </div>
+    <ul className="space-y-1.5">
+      {order.items.map((item, idx) => {
+        const size = item.product_size?.size;
+        const toppings = item.toppings?.map((t) => t.topping?.name).filter(Boolean).join(", ");
+        return (
+          <li key={item.id ?? idx} className="text-xs leading-snug text-gray-600">
+            <span className="font-semibold text-gray-900">
+              {item.quantity}× {item.product_size?.product?.name || 'Unknown'}
+            </span>
+            <p>
+              {size && size !== 'none' && <span className="capitalize">{size} · </span>}
+              Sugar: {item.sugar_level || '100%'}
+              {toppings && <span> · Toppings: {toppings}</span>}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
+
+  const handleStatusChange = async (order, newStatus) => {
+    if (newStatus === "cancelled" && !(await confirmOrderCancellation(order.order_number))) return;
+    await updateOrderStatus(order, newStatus);
+  };
 
   const renderStatus = (order) => (
     <select
       value={order.order_status}
-      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+      onChange={(e) => handleStatusChange(order, e.target.value)}
       className="field w-auto py-1.5 text-xs font-semibold"
       disabled={loading}
-      aria-label={`Status of order ${order.id}`}
+      aria-label={`Status of order ${order.order_number || 'N/A'}`}
     >
       {statusOptions.map(option => (
         <option key={option.value} value={option.value}>
@@ -324,8 +341,12 @@ const ReceivedOrder = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search order or customer"
         />
-        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "ID Ascending", "ID Descending", "Amount High-Low", "Amount Low-High"]} />
-        <RefreshButton onClick={fetchOrders} loading={loading} />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "Order number ascending", "Order number descending", "Amount High-Low", "Amount Low-High"]} />
+        <RefreshButton onClick={refreshOrders} loading={loading} />
+        <button type="button" onClick={toggleMuted} className="btn-outline w-full sm:w-auto">
+          {muted ? <HiVolumeOff className="h-4 w-4" /> : <HiVolumeUp className="h-4 w-4" />}
+          {muted ? "Unmute new orders" : "Mute new orders"}
+        </button>
         <button
           onClick={() => router.push("/staff/addnewdrinks")}
           className="btn-primary w-full sm:w-auto"
@@ -337,9 +358,9 @@ const ReceivedOrder = () => {
       </PageHeader>
 
       {error ? (
-        <ErrorState message={error} onRetry={fetchOrders} />
+        <ErrorState message={error} onRetry={refreshOrders} />
       ) : isFirstLoad ? (
-        <TableSkeleton columns={8} />
+        <TableSkeleton columns={7} />
       ) : filteredOrders.length === 0 ? (
         <EmptyState
           icon={PiCookingPot}
@@ -353,11 +374,10 @@ const ReceivedOrder = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Order</th>
                   <th>Order number</th>
                   <th>Customer</th>
                   <th>Date &amp; time</th>
-                  <th>Items</th>
+                  <th className="min-w-[16rem]">Items</th>
                   <th>Status</th>
                   <th className="text-right">Total</th>
                   <th className="text-right">Actions</th>
@@ -365,8 +385,7 @@ const ReceivedOrder = () => {
               </thead>
               <tbody>
                 {filteredOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="cell-id">#{order.id}</td>
+                  <tr key={order.id} className={newOrderIds.includes(order.id) ? "bg-primary-soft" : ""}>
                     <td className="cell-strong whitespace-nowrap">{order.order_number || 'N/A'}</td>
                     <td>
                       <div className="max-w-[10rem] truncate" title={order.customer_name}>{order.customer_name}</div>
@@ -385,12 +404,11 @@ const ReceivedOrder = () => {
           {/* Cards, phones and tablets */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
             {filteredOrders.map((order) => (
-              <div key={order.id} className="surface flex flex-col p-4">
+              <div key={order.id} className={`surface flex flex-col p-4 ${newOrderIds.includes(order.id) ? "ring-2 ring-primary" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900">
-                      #{order.id}
-                      {order.order_number && <span className="ml-2 font-normal text-gray-500">{order.order_number}</span>}
+                      {order.order_number || 'N/A'}
                     </p>
                     <p className="truncate text-sm text-gray-600">{order.customer_name}</p>
                     <p className="text-xs text-gray-400">{order.formattedDate}</p>

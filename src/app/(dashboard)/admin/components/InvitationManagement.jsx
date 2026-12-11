@@ -15,6 +15,7 @@ import {
   ErrorState,
   DateTimeCell,
 } from "../../components/DashboardUI";
+import { escapeHtml } from "../../components/escapeHtml";
 
 const InvitationManagement = () => {
   const [invitations, setInvitations] = useState([]);
@@ -89,7 +90,6 @@ const InvitationManagement = () => {
         token: invitation.token,
         table_number: invitation.table_number || 'N/A',
         created_at: invitation.created_at || new Date().toISOString(),
-        expires_at: invitation.expires_at || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         user_id: invitation.user_id,
         role: invitation.role || 'guest'
       }));
@@ -156,32 +156,59 @@ const handleCreateInvitation = async () => {
   }
 
   try {
-    // Prompt for table number
-    const { value: tableNumber } = await Swal.fire({
+    const { value: invitationDetails } = await Swal.fire({
       title: 'Create Table Invitation',
-      input: 'text',
-      inputLabel: 'Table Number',
-      inputPlaceholder: 'Enter table number (e.g., T1, A5, 12)',
-      inputValidator: validateTableNumber,
+      html: `
+        <div class="space-y-4 text-left">
+          <div>
+            <label for="invitation-table" class="field-label">Table Number</label>
+            <input id="invitation-table" class="field" placeholder="Enter table number (e.g., T1, A5, 12)" maxlength="10" />
+          </div>
+          <div>
+            <label for="invitation-valid-for" class="field-label">Valid for</label>
+            <select id="invitation-valid-for" class="field">
+              <option value="2" selected>2 hours</option>
+              <option value="12">12 hours</option>
+              <option value="24">1 day</option>
+              <option value="168">7 days</option>
+              <option value="720">30 days</option>
+              <option value="8760">1 year</option>
+            </select>
+          </div>
+        </div>
+      `,
       showCancelButton: true,
       confirmButtonText: 'Create Invitation',
+      confirmButtonColor: '#5D4435',
       cancelButtonText: 'Cancel',
-      didOpen: () => {
-        const input = Swal.getInput();
-        if (input) {
-          input.focus();
-          input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-              Swal.clickConfirm();
-            }
-          });
+      focusConfirm: false,
+      didOpen: (popup) => {
+        const input = popup.querySelector('#invitation-table');
+        input.focus();
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            Swal.clickConfirm();
+          }
+        });
+      },
+      preConfirm: () => {
+        const popup = Swal.getPopup();
+        const tableNumber = popup.querySelector('#invitation-table').value.trim();
+        const validationMessage = validateTableNumber(tableNumber);
+        if (validationMessage) {
+          Swal.showValidationMessage(validationMessage);
+          return false;
         }
-      }
+        return {
+          tableNumber,
+          expiresInHours: Number(popup.querySelector('#invitation-valid-for').value),
+        };
+      },
     });
 
-    if (!tableNumber) {
-      return; // User cancelled
-    }
+    if (!invitationDetails) return;
+    const { tableNumber, expiresInHours } = invitationDetails;
 
     setCreating(true);
     
@@ -194,11 +221,9 @@ const handleCreateInvitation = async () => {
     // Use your existing endpoint
     const endpoint = user.role === 'admin' ? '/admin/invitations' : '/shop/invitations';
     
-    // FIXED: Send the request body that matches your backend expectations
     const requestBody = {
-      table_number: tableNumber.trim()
-      // Remove the role field - let your backend set it
-      // Your backend controller sets role: 'guest' internally
+      table_number: tableNumber,
+      expires_in_hours: expiresInHours,
     };
 
     console.log('Creating invitation with:', requestBody);
@@ -223,13 +248,14 @@ const handleCreateInvitation = async () => {
           title: 'Table Already Active',
           html: `
             <div class="text-center">
-              <p class="mb-3">Table <strong>${tableNumber}</strong> already has an active invitation.</p>
+              <p class="mb-3">Table <strong>${escapeHtml(tableNumber)}</strong> already has an active invitation.</p>
               <p class="text-sm text-gray-600">What would you like to do?</p>
             </div>
           `,
           icon: 'warning',
           showCancelButton: true,
           confirmButtonText: 'View Existing',
+          confirmButtonColor: '#5D4435',
           cancelButtonText: 'Cancel',
           showDenyButton: true,
           denyButtonText: 'Revoke & Create New',
@@ -291,8 +317,8 @@ const handleCreateInvitation = async () => {
       title: 'Success!',
       html: `
         <div class="text-center">
-          <p class="mb-2">Invitation created for <strong>Table ${tableNumber}</strong></p>
-          <p class="text-sm text-gray-600">Token: <code class="bg-gray-100 px-2 py-1 rounded">${newInvitation.token.substring(0, 8)}...</code></p>
+          <p class="mb-2">Invitation created for <strong>Table ${escapeHtml(tableNumber)}</strong></p>
+          <p class="text-sm text-gray-600">Token: <code class="bg-gray-100 px-2 py-1 rounded">${escapeHtml(newInvitation.token.substring(0, 8))}...</code></p>
         </div>
       `,
       icon: 'success',
@@ -356,14 +382,13 @@ const handleCreateInvitation = async () => {
           html: `
             <div class="text-center">
               <p>This will permanently revoke the invitation for:</p>
-              <p class="mt-2"><strong>Table ${invitation?.table_number || 'N/A'}</strong></p>
-              <p class="text-sm text-gray-600">Created: ${new Date(invitation?.created_at).toLocaleDateString()}</p>
+              <p class="mt-2"><strong>Table ${escapeHtml(invitation?.table_number || 'N/A')}</strong></p>
+              <p class="text-sm text-gray-600">Created: ${escapeHtml(new Date(invitation?.created_at).toLocaleDateString())}</p>
             </div>
           `,
           icon: 'warning',
           showCancelButton: true,
-          confirmButtonColor: '#d33',
-          cancelButtonColor: '#5D4435',
+          confirmButtonColor: '#5D4435',
           confirmButtonText: 'Yes, revoke!',
           cancelButtonText: 'Cancel',
         });
@@ -430,7 +455,7 @@ const handleCreateInvitation = async () => {
         html: `
           <div class="text-center">
             <p class="mb-2">Invitation link copied to clipboard</p>
-            <p class="text-xs bg-gray-100 p-2 rounded break-all">${link}</p>
+            <p class="text-xs bg-gray-100 p-2 rounded break-all">${escapeHtml(link)}</p>
           </div>
         `,
         icon: 'success',
@@ -500,18 +525,19 @@ const handleCreateInvitation = async () => {
         
         // Show QR code in modal
         await Swal.fire({
-          title: `QR Code - Table ${invitation?.table_number || 'N/A'}`,
+          titleText: `QR Code - Table ${invitation?.table_number || 'N/A'}`,
           html: `
             <div class="text-center">
               <div class="mx-auto mb-4 inline-block p-4 bg-white border rounded-lg" style="max-width: 320px;">
-                ${svgText}
+                <img src="${escapeHtml(svgDataUrl)}" alt="Table invitation QR code" width="300" height="300" />
               </div>
               <p class="text-sm text-gray-600 mb-2">Guests can scan this QR code to access the ordering system</p>
-              <p class="text-xs text-gray-500 break-all bg-gray-100 p-2 rounded">${invitationUrl}</p>
+              <p class="text-xs text-gray-500 break-all bg-gray-100 p-2 rounded">${escapeHtml(invitationUrl)}</p>
             </div>
           `,
           showCancelButton: true,
           confirmButtonText: 'Download SVG',
+          confirmButtonColor: '#5D4435',
           cancelButtonText: 'Close',
           width: '500px'
         }).then((result) => {
@@ -564,7 +590,8 @@ const handleCreateInvitation = async () => {
   };
 
   const isExpired = (expiresAt) => {
-    return new Date(expiresAt) < new Date();
+    const expiresAtTime = Date.parse(expiresAt);
+    return Number.isFinite(expiresAtTime) ? expiresAtTime <= Date.now() : null;
   };
 
   const getTimeRemaining = (expiresAt) => {
@@ -594,15 +621,15 @@ const handleCreateInvitation = async () => {
   );
 
   if (!user) {
-    return <TableSkeleton columns={5} />;
+    return <TableSkeleton columns={6} />;
   }
 
   if (!hasViewPermission) {
     return <ErrorState message="Access denied. You don't have permission to view invitations." />;
   }
 
-  const activeCount = invitations.filter((inv) => !isExpired(inv.expires_at)).length;
-  const expiredCount = invitations.length - activeCount;
+  const activeCount = invitations.filter((inv) => isExpired(inv.expires_at) === false).length;
+  const expiredCount = invitations.filter((inv) => isExpired(inv.expires_at) === true).length;
   const isFirstLoad = loading && invitations.length === 0;
 
   const stats = [
@@ -617,8 +644,8 @@ const handleCreateInvitation = async () => {
       <button
         onClick={() => generateQRCode(invitation.token)}
         className="btn-secondary btn-sm"
-        disabled={expired}
-        title={expired ? "This invitation has expired" : "Show QR code"}
+        disabled={expired !== false}
+        title={expired === false ? "Show QR code" : "This invitation is unavailable"}
       >
         <HiQrcode className="h-3.5 w-3.5" />
         QR code
@@ -645,13 +672,15 @@ const handleCreateInvitation = async () => {
   );
 
   const renderStatus = (expired) => (
-    <span className={expired ? "badge-danger" : "badge-success"}>{expired ? "Expired" : "Active"}</span>
+    expired === null
+      ? <span className="badge-neutral">Unknown</span>
+      : <span className={expired ? "badge-danger" : "badge-success"}>{expired ? "Expired" : "Active"}</span>
   );
 
   return (
     <div>
       <PageHeader
-        title="Guest Access"
+        title={user.role === "shop_owner" ? "Tables & QR" : "Guest Access"}
         icon={HiTicket}
         count={isFirstLoad ? undefined : filteredInvitations.length}
         description="Create and manage table invitations for guests."
@@ -692,7 +721,7 @@ const handleCreateInvitation = async () => {
       {error ? (
         <ErrorState message={error} onRetry={() => fetchInvitations()} />
       ) : isFirstLoad ? (
-        <TableSkeleton columns={5} />
+        <TableSkeleton columns={6} />
       ) : filteredInvitations.length === 0 ? (
         <EmptyState
           icon={HiTicket}
@@ -721,6 +750,7 @@ const handleCreateInvitation = async () => {
                   <th>Table</th>
                   <th>Status</th>
                   <th>Created</th>
+                  <th>Expires</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
@@ -752,6 +782,9 @@ const handleCreateInvitation = async () => {
                       <td>
                         <DateTimeCell value={invitation.created_at} />
                       </td>
+                      <td>
+                        <DateTimeCell value={invitation.expires_at} />
+                      </td>
                       <td className="cell-actions">{renderActions(invitation, expired)}</td>
                     </tr>
                   );
@@ -777,6 +810,11 @@ const handleCreateInvitation = async () => {
                         Created {new Date(invitation.created_at).toLocaleDateString()} at{" "}
                         {new Date(invitation.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </p>
+                      {invitation.expires_at && (
+                        <p className="mt-0.5 text-xs text-gray-500">
+                          Expires {new Date(invitation.expires_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
                       {renderStatus(expired)}

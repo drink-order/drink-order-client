@@ -3,9 +3,18 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
+import { useCart } from "../context/CartContext";
+import { useProducts } from "../context/ProductsContext";
+import CancelOrderButton from "../components/CancelOrderButton";
+import { createCartLine, getSizeLabel } from "../../utils/cart";
+import { handleGuestSessionResponse, unauthenticatedPath } from "../../utils/guestSession";
 
 const Order = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { addToCart } = useCart();
+  const { refreshData: refreshProducts, loading: productsLoading } = useProducts();
+  const [reordering, setReordering] = useState(false);
   const router = useRouter();
   const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -13,20 +22,21 @@ const Order = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
-      router.push('/sign-in');
+      router.replace(unauthenticatedPath());
       return;
     }
 
     const userRole = user?.role;
     if (userRole === "admin") {
       router.push("/admin");
-    } else if (userRole === "shopOwner") {
+    } else if (userRole === "shop_owner") {
       router.push("/shop-owner");
     } else if (userRole === "staff") {
       router.push("/staff");
     }
-  }, [user, router]);
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -45,6 +55,7 @@ const Order = () => {
           credentials: "include",
         });
 
+        if (await handleGuestSessionResponse(response, token)) return;
         if (!response.ok) {
           throw new Error('Failed to fetch orders');
         }
@@ -89,6 +100,8 @@ const Order = () => {
         return 'bg-green-100 text-green-800';
       case 'completed':
         return 'bg-blue-100 text-blue-800';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -102,6 +115,8 @@ const Order = () => {
         return 'Ready for Pickup';
       case 'completed':
         return 'Completed';
+      case 'cancelled':
+        return 'Cancelled';
       default:
         return 'Unknown';
     }
@@ -132,7 +147,77 @@ const Order = () => {
     return order.order_items || order.orderItems || [];
   };
 
-  if (loading) {
+  const handleCancelled = (order) => {
+    setOrders(current => current.map(item => item.id === order.id ? order : item));
+    setSelectedOrder(current => current?.id === order.id ? order : current);
+  };
+
+  const handleOrderAgain = async () => {
+    if (reordering || productsLoading) return;
+    setReordering(true);
+
+    try {
+      const { products, error } = await refreshProducts();
+      if (error) throw new Error(error);
+
+      const skipped = new Set();
+      const lines = [];
+      for (const item of getOrderItems(selectedOrder)) {
+        const previousSize = item.product_size || item.productSize;
+        const previousProduct = previousSize?.product;
+        const sizeId = item.product_size_id ?? previousSize?.id;
+        const product = products.find(product => String(product.id) === String(previousProduct?.id ?? previousSize?.product_id))
+          || products.find(product => product.sizes.some(size => String(size.id) === String(sizeId)));
+        const title = previousProduct?.name || product?.title || "A drink from this order";
+
+        if (!product?.isAvailable) {
+          skipped.add(`${title} (drink unavailable)`);
+          continue;
+        }
+
+        const size = product.sizes.find(size => String(size.id) === String(sizeId));
+        if (!size || size.is_available === false) {
+          skipped.add(`${title} (${getSizeLabel(previousSize?.size) || "size"} unavailable)`);
+          continue;
+        }
+
+        const toppings = (item.toppings || []).flatMap(previous => {
+          const toppingId = previous.topping_id ?? previous.topping?.id;
+          const current = product.toppings.find(entry => String(entry.topping?.id ?? entry.topping_id) === String(toppingId));
+          if (current?.topping && current.topping.is_available !== false) return [current];
+
+          skipped.add(`${previous.topping?.name || "A topping"} for ${title}`);
+          return [];
+        });
+
+        lines.push(createCartLine(product, size, toppings, item.sugar_level || "100%", item.quantity));
+      }
+
+      if (skipped.size > 0) {
+        await Swal.fire({
+          title: "Some selections are unavailable",
+          text: Array.from(skipped).join(", "),
+          icon: "info",
+          confirmButtonColor: "#5D4435",
+        });
+      }
+      if (lines.length) {
+        lines.forEach(addToCart);
+        router.push("/cart");
+      }
+    } catch (error) {
+      await Swal.fire({
+        title: "Couldn’t load the current menu",
+        text: error.message,
+        icon: "error",
+        confirmButtonColor: "#5D4435",
+      });
+    } finally {
+      setReordering(false);
+    }
+  };
+
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center" role="status" aria-live="polite">
@@ -207,7 +292,7 @@ const Order = () => {
                     >
                       <div className="flex justify-between items-start mb-3">
                         <div>
-                          <h3 className="font-semibold text-gray-900">Order #{order.id}</h3>
+                          <h3 className="font-semibold text-gray-900">Order {order.order_number}</h3>
                           <p className="text-sm text-gray-500">{formatDateTime(order.created_at)}</p>
                         </div>
                         <span className={`badge ${getStatusColor(order.order_status)}`}>
@@ -261,7 +346,7 @@ const Order = () => {
               {/* Order Header */}
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-800">Order #{selectedOrder.id}</h2>
+                  <h2 className="text-lg font-semibold text-gray-800">Order {selectedOrder.order_number}</h2>
                   <p className="text-gray-600">{formatDateTime(selectedOrder.created_at)}</p>
                   {selectedOrder.customer_name && (
                     <p className="text-sm text-gray-500">Customer: {selectedOrder.customer_name}</p>
@@ -293,7 +378,7 @@ const Order = () => {
                             </span>
                           </div>
                           <div className="text-sm text-gray-600 space-y-1">
-                            <p>Size: <span className="font-medium capitalize">{size}</span></p>
+                            <p>Size: <span className="font-medium capitalize">{getSizeLabel(size)}</span></p>
                             
                             {/* Sugar Level Display */}
                             {item.sugar_level && (
@@ -361,6 +446,14 @@ const Order = () => {
                   </div>
                 </div>
               )}
+
+              {selectedOrder.order_status === "preparing" && (
+                <CancelOrderButton key={selectedOrder.id} orderId={selectedOrder.id} onCancelled={handleCancelled} />
+              )}
+
+              <button onClick={handleOrderAgain} disabled={reordering || productsLoading} className="btn-outline btn-lg w-full">
+                {reordering ? "Checking availability…" : "Order again"}
+              </button>
 
               <button
                 onClick={() => {

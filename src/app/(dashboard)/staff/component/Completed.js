@@ -15,6 +15,7 @@ import {
   ErrorState,
   OrderStatusBadge,
 } from "../../components/DashboardUI";
+import { escapeHtml } from "../../components/escapeHtml";
 
 const Completed = () => {
   const [orders, setOrders] = useState([]);
@@ -56,10 +57,10 @@ const Completed = () => {
         return new Date(b.created_at) - new Date(a.created_at);
       } else if (sortType === "Oldest") {
         return new Date(a.created_at) - new Date(b.created_at);
-      } else if (sortType === "ID Ascending") {
-        return a.id - b.id;
-      } else if (sortType === "ID Descending") {
-        return b.id - a.id;
+      } else if (sortType === "Order number ascending") {
+        return (a.order_number || "").localeCompare(b.order_number || "");
+      } else if (sortType === "Order number descending") {
+        return (b.order_number || "").localeCompare(a.order_number || "");
       } else if (sortType === "Amount High-Low") {
         return parseFloat(b.total_price) - parseFloat(a.total_price);
       } else if (sortType === "Amount Low-High") {
@@ -79,7 +80,7 @@ const Completed = () => {
         throw new Error("Authentication token not found. Please log in again.");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=completed`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders?status=completed&limit=100`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
@@ -155,21 +156,21 @@ const Completed = () => {
       const items = order.order_items || order.orderItems || [];
       const itemsHtml = items.map(item => `
         <div style="text-align: left; margin: 8px 0; padding: 8px; background: #f8f9fa; border-radius: 4px;">
-          <strong>${item.product_size?.product?.name || 'Unknown Product'}</strong><br>
-          <small>Size: ${item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard')} | Quantity: ${item.quantity}</small><br>
-          <small>Sugar Level: ${sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular'}</small><br>
-          ${item.toppings?.length > 0 ? `<small>Toppings: ${item.toppings.map(t => t.topping?.name).join(', ')}</small><br>` : ''}
+          <strong>${escapeHtml(item.product_size?.product?.name || 'Unknown Product')}</strong><br>
+          <small>Size: ${escapeHtml(item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard'))} | Quantity: ${escapeHtml(item.quantity)}</small><br>
+          <small>Sugar Level: ${escapeHtml(sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular')}</small><br>
+          ${item.toppings?.length > 0 ? `<small>Toppings: ${escapeHtml(item.toppings.map(t => t.topping?.name).join(', '))}</small><br>` : ''}
           <small>Unit Price: ${parseFloat(item.unit_price || 0).toFixed(2)}</small>
         </div>
       `).join('') || '<p>No items found</p>';
 
       Swal.fire({
-        title: `Order #${order.id} - Completed`,
+        titleText: `Order ${order.order_number || 'N/A'} - Completed`,
         html: `
           <div style="text-align: left;">
-            <p><strong>Customer:</strong> ${order.customer_name || order.user?.name || order.user?.username || 'Guest'}</p>
-            <p><strong>Order Number:</strong> ${order.order_number || 'N/A'}</p>
-            <p><strong>Date:</strong> ${formatDateTime(order.created_at)}</p>
+            <p><strong>Customer:</strong> ${escapeHtml(order.customer_name || order.user?.name || order.user?.username || 'Guest')}</p>
+            <p><strong>Order Number:</strong> ${escapeHtml(order.order_number || 'N/A')}</p>
+            <p><strong>Date:</strong> ${escapeHtml(formatDateTime(order.created_at))}</p>
             <p><strong>Status:</strong> <span style="background: #D1FAE5; color: #047857; padding: 2px 8px; border-radius: 12px; font-size: 12px;">✓ Completed</span></p>
             <p><strong>Total:</strong> ${parseFloat(order.total_price || 0).toFixed(2)}</p>
             <hr style="margin: 16px 0;">
@@ -228,23 +229,22 @@ const Completed = () => {
           </div>
           
           <div style="margin-bottom: 15px;">
-            <p style="margin: 2px 0;"><strong>Order #:</strong> ${order.id}</p>
-            <p style="margin: 2px 0;"><strong>Order Number:</strong> ${order.order_number || 'N/A'}</p>
-            <p style="margin: 2px 0;"><strong>Date:</strong> ${formatDateTime(order.created_at)}</p>
-            <p style="margin: 2px 0;"><strong>Customer:</strong> ${order.customer_name || order.user?.name || order.user?.username || 'Guest'}</p>
+            <p style="margin: 2px 0;"><strong>Order Number:</strong> ${escapeHtml(order.order_number || 'N/A')}</p>
+            <p style="margin: 2px 0;"><strong>Date:</strong> ${escapeHtml(formatDateTime(order.created_at))}</p>
+            <p style="margin: 2px 0;"><strong>Customer:</strong> ${escapeHtml(order.customer_name || order.user?.name || order.user?.username || 'Guest')}</p>
           </div>
 
           <div style="border-bottom: 1px dashed #333; padding-bottom: 10px; margin-bottom: 10px;">
             ${items.map(item => `
               <div style="margin-bottom: 8px;">
                 <div style="display: flex; justify-content: space-between;">
-                  <span style="font-weight: bold;">${item.product_size?.product?.name || 'Unknown'}</span>
+                  <span style="font-weight: bold;">${escapeHtml(item.product_size?.product?.name || 'Unknown')}</span>
                   <span>${(parseFloat(item.unit_price) * item.quantity).toFixed(2)}</span>
                 </div>
                 <div style="font-size: 11px; color: #666;">
-                  ${item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard')} x ${item.quantity}
-                  <br>Sugar: ${sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular'}
-                  ${item.toppings?.length > 0 ? `<br>+ ${item.toppings.map(t => t.topping?.name).join(', ')}` : ''}
+                  ${escapeHtml(item.product_size?.size === 'none' ? 'Standard' : (item.product_size?.size || 'Standard'))} x ${escapeHtml(item.quantity)}
+                  <br>Sugar: ${escapeHtml(sugarLevelLabels[item.sugar_level] || item.sugar_level || 'Regular')}
+                  ${item.toppings?.length > 0 ? `<br>+ ${escapeHtml(item.toppings.map(t => t.topping?.name).join(', '))}` : ''}
                 </div>
               </div>
             `).join('') || '<p>No items</p>'}
@@ -288,7 +288,7 @@ const Completed = () => {
           const printWindow = window.open('', '_blank');
           printWindow.document.write(`
             <html>
-              <head><title>Order Receipt #${order.id}</title></head>
+              <head><title>Order Receipt ${escapeHtml(order.order_number || 'N/A')}</title></head>
               <body style="margin: 0; padding: 20px;">
                 ${receiptHtml}
                 <script>window.print(); window.close();</script>
@@ -312,7 +312,6 @@ const Completed = () => {
 
   // Filter orders
   const filteredOrders = orders.filter((order) =>
-    String(order.id).includes(searchTerm) ||
     order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -360,14 +359,14 @@ const Completed = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search order or customer"
         />
-        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "ID Ascending", "ID Descending", "Amount High-Low", "Amount Low-High"]} />
+        <SortSelect value={sortOption} onChange={handleSortChange} options={["Newest", "Oldest", "Order number ascending", "Order number descending", "Amount High-Low", "Amount Low-High"]} />
         <RefreshButton onClick={fetchOrders} loading={loading} />
       </PageHeader>
 
       {error ? (
         <ErrorState message={error} onRetry={fetchOrders} />
       ) : isFirstLoad ? (
-        <TableSkeleton columns={8} />
+        <TableSkeleton columns={7} />
       ) : filteredOrders.length === 0 ? (
         <EmptyState
           icon={FiCheckCircle}
@@ -381,7 +380,6 @@ const Completed = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Order</th>
                   <th>Order number</th>
                   <th>Customer</th>
                   <th>Date &amp; time</th>
@@ -394,7 +392,6 @@ const Completed = () => {
               <tbody>
                 {filteredOrders.map((order) => (
                   <tr key={order.id}>
-                    <td className="cell-id">#{order.id}</td>
                     <td className="cell-strong whitespace-nowrap">{order.order_number || 'N/A'}</td>
                     <td>
                       <div className="max-w-[10rem] truncate" title={order.customer_name}>{order.customer_name}</div>
@@ -417,8 +414,7 @@ const Completed = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900">
-                      #{order.id}
-                      {order.order_number && <span className="ml-2 font-normal text-gray-500">{order.order_number}</span>}
+                      {order.order_number || 'N/A'}
                     </p>
                     <p className="truncate text-sm text-gray-600">{order.customer_name}</p>
                     <p className="text-xs text-gray-400">{order.formattedDate}</p>

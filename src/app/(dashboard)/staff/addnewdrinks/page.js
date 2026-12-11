@@ -17,6 +17,7 @@ const AddNewDrinks = () => {
     price: 0.0,
   });
   const [drinks, setDrinks] = useState([]);
+  const [customerName, setCustomerName] = useState("");
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -159,6 +160,12 @@ const AddNewDrinks = () => {
   };
 
   const submitOrder = async () => {
+    const customer_name = customerName.trim();
+    if (!customer_name) {
+      setError("Please enter a customer name.");
+      return;
+    }
+
     if (drinks.length === 0) {
       setError("Please add at least one drink before submitting the order.");
       return;
@@ -185,7 +192,7 @@ const AddNewDrinks = () => {
       };
     });
 
-    const orderData = { items };
+    const orderData = { items, customer_name };
 
     try {
       setSubmitLoading(true);
@@ -224,7 +231,7 @@ const AddNewDrinks = () => {
       
       await Swal.fire({
         title: 'Success!',
-        text: `Order #${result.order?.id || 'N/A'} submitted successfully!`,
+        text: `Order ${result.order?.order_number || 'N/A'} submitted successfully!`,
         icon: 'success',
         confirmButtonText: 'OK',
       });
@@ -444,6 +451,20 @@ const AddNewDrinks = () => {
             <HiShoppingCart className="text-green-600" />
             Order Summary
           </h2>
+          <div className="mb-4">
+            <label htmlFor="customer-name" className="field-label">Customer name</label>
+            <input
+              id="customer-name"
+              name="customer_name"
+              type="text"
+              className="field"
+              value={customerName}
+              onChange={(event) => setCustomerName(event.target.value)}
+              disabled={submitLoading}
+              maxLength={50}
+              required
+            />
+          </div>
           
           {drinks.length === 0 ? (
             <div className="text-center py-8">

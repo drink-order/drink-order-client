@@ -8,6 +8,7 @@ import {
   useCallback,
 } from "react";
 import { useRouter } from "next/navigation";
+import { expireGuestSession, guestSessionExpiredEvent, handleGuestSessionResponse, hasGuestSessionExpired, unauthenticatedPath } from "../../utils/guestSession";
 
 const AuthContext = createContext(undefined);
 
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
   const router = useRouter();
 
   const setAuthenticatedSession = useCallback((token, authenticatedUser) => {
+    localStorage.removeItem("guest_session_expired");
     localStorage.setItem("auth_token", token);
     setUser(authenticatedUser);
   }, []);
@@ -50,6 +52,8 @@ export function AuthProvider({ children }) {
         return null;
       }
 
+      if (hasGuestSessionExpired(token) && expireGuestSession(token)) return null;
+
       // Verify token with Laravel API
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/user`,
@@ -69,11 +73,15 @@ export function AuthProvider({ children }) {
 
       if (response.ok) {
         const userData = await response.json();
+        if (localStorage.getItem("auth_token") !== token) return null;
+        localStorage.removeItem("guest_session_expired");
         setUser(userData);
         return userData;
       }
 
       if (response.status === 401 || response.status === 403) {
+        if (await handleGuestSessionResponse(response, token)) return null;
+        if (localStorage.getItem("auth_token") !== token) return null;
         localStorage.removeItem("auth_token");
         localStorage.removeItem("guest_token");
         localStorage.removeItem("guest_session_id");
@@ -91,6 +99,19 @@ export function AuthProvider({ children }) {
       return restoreCachedGuest(localStorage.getItem("auth_token"));
     }
   }, [restoreCachedGuest]);
+
+  useEffect(() => {
+    const handleExpiry = () => {
+      setUser(null);
+      if (window.location.pathname !== "/guest-login") router.replace("/session-expired");
+    };
+    window.addEventListener(guestSessionExpiredEvent, handleExpiry);
+    if (["/account", "/notification"].includes(window.location.pathname) &&
+        !localStorage.getItem("auth_token") && unauthenticatedPath() === "/session-expired") {
+      handleExpiry();
+    }
+    return () => window.removeEventListener(guestSessionExpiredEvent, handleExpiry);
+  }, [router]);
 
   // Check if user is authenticated on initial load
   useEffect(() => {
@@ -177,7 +198,6 @@ export function AuthProvider({ children }) {
         console.log("Direct object format");
       }
 
-      console.log("Request body being sent:", requestBody);
       console.log("==================");
 
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/login`, {
@@ -191,7 +211,6 @@ export function AuthProvider({ children }) {
       });
 
       const data = await response.json();
-      console.log("Backend response:", data);
 
       if (!response.ok) {
         return { 
@@ -201,8 +220,7 @@ export function AuthProvider({ children }) {
         };
       }
 
-      localStorage.setItem("auth_token", data.token);
-      setUser(data.user);
+      setAuthenticatedSession(data.token, data.user);
       return { success: true, user: data.user };
     } catch (error) {
       console.error('Login error:', error);
@@ -330,8 +348,7 @@ export function AuthProvider({ children }) {
 
       // If verification is successful, store the token and user
       if (data.token) {
-        localStorage.setItem("auth_token", data.token);
-        setUser(data.user);
+        setAuthenticatedSession(data.token, data.user);
       }
 
       return { success: true, user: data.user };
@@ -380,6 +397,7 @@ export function AuthProvider({ children }) {
       console.error("Logout error:", error);
     } finally {
       // Clear local storage and state regardless of API response
+      localStorage.removeItem("guest_session_expired");
       localStorage.removeItem("auth_token");
       localStorage.removeItem("guest_token");
       localStorage.removeItem("guest_session_id");

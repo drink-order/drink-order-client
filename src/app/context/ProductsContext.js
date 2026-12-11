@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { handleGuestSessionResponse } from "../../utils/guestSession";
 
 const ProductsContext = createContext();
 
@@ -13,8 +14,8 @@ export const ProductsProvider = ({ children }) => {
   const [lastFetch, setLastFetch] = useState(null);
   const { user } = useAuth();
 
-  // Cache duration (30 minutes)
-  const CACHE_DURATION = 30 * 60 * 1000;
+  // Cache duration (5 minutes)
+  const CACHE_DURATION = 5 * 60 * 1000;
 
   // Check if cache is still valid
   const isCacheValid = useCallback(() => {
@@ -45,7 +46,7 @@ export const ProductsProvider = ({ children }) => {
       };
 
       // Fetch both products and categories in parallel
-      const [productsResponse, categoriesResponse] = await Promise.all([
+      const requests = [
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, {
           headers,
           credentials: "include",
@@ -57,7 +58,14 @@ export const ProductsProvider = ({ children }) => {
           credentials: "include",
           cache: "default",
         })
-      ]);
+      ];
+
+      const [productsResponse, categoriesResponse] = await Promise.all(requests.map(async request => {
+        const response = await request;
+        await handleGuestSessionResponse(response, token);
+        return response;
+      }));
+      if (localStorage.getItem("auth_token") !== token) return { products: [], categories: [] };
 
       // Check if both requests succeeded
       if (!productsResponse.ok) {
@@ -84,7 +92,9 @@ export const ProductsProvider = ({ children }) => {
         sizes: product.sizes || [],
         toppings: product.toppings || [],
         category: product.category,
-        isAvailable: product.is_available
+        isAvailable: product.is_available,
+        created_at: product.created_at,
+        updated_at: product.updated_at
       }));
 
       // Transform categories data
@@ -125,7 +135,7 @@ export const ProductsProvider = ({ children }) => {
     } catch (err) {
       console.error('Error fetching data:', err);
       setError(err.message);
-      return { products: [], categories: [] };
+      return { products: [], categories: [], error: err.message };
     } finally {
       setLoading(false);
     }
