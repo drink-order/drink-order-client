@@ -84,14 +84,14 @@ const Notification = () => {
 
   if (loading && notifications.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4">
+      <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
         <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="surface p-6">
             <div className="animate-pulse">
               <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
               <div className="space-y-3">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="h-20 bg-gray-200 rounded"></div>
+                  <div key={i} className="h-20 bg-gray-100 rounded-xl"></div>
                 ))}
               </div>
             </div>
@@ -103,10 +103,10 @@ const Notification = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4">
+      <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
         <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-lg shadow-sm p-6">
-            <div className="text-center">
+          <div className="surface p-6">
+            <div className="text-center" role="alert">
               <div className="text-red-500 text-xl mb-2">⚠️</div>
               <h2 className="text-lg font-semibold text-gray-900 mb-2">
                 Failed to load notifications
@@ -114,7 +114,7 @@ const Notification = () => {
               <p className="text-gray-600 mb-4">{error}</p>
               <button 
                 onClick={() => window.location.reload()}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                className="btn-primary px-6"
               >
                 Try Again
               </button>
@@ -126,28 +126,28 @@ const Notification = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 mb-20">
+    <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
       <div className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-bold text-gray-900">
+        <div className="mb-4">
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <h1 className="page-title">
               Notifications
             </h1>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllAsRead}
-                className="px-4 py-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                className="btn px-3 text-primary-ink hover:bg-primary-soft"
               >
                 Mark all as read
               </button>
             )}
           </div>
           
-          <div className="text-sm text-gray-600 mb-4">
+          <div className="text-sm text-gray-500 mb-4">
             {notifications.length} total notifications, {unreadCount} unread
           </div>
 
-          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+          <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm border border-gray-100" role="tablist">
             {[
               { key: 'all', label: 'All', count: notifications.length },
               { key: 'unread', label: 'Unread', count: unreadCount },
@@ -155,11 +155,13 @@ const Notification = () => {
             ].map(tab => (
               <button
                 key={tab.key}
+                role="tab"
+                aria-selected={filter === tab.key}
                 onClick={() => setFilter(tab.key)}
-                className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${
                   filter === tab.key
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-primary text-secondary font-semibold'
+                    : 'text-gray-600 hover:bg-primary-soft hover:text-gray-900'
                 }`}
               >
                 {tab.label} {tab.count > 0 && `(${tab.count})`}
@@ -168,15 +170,15 @@ const Notification = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm">
+        <div className="surface overflow-hidden">
           {filteredNotifications.length === 0 ? (
             <div className="p-8 text-center">
-              <div className="text-gray-300 text-6xl mb-4">🔔</div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-3xl">🔔</div>
+              <h3 className="section-title mb-1">
                 {filter === 'unread' ? 'No unread notifications' : 
                  filter === 'read' ? 'No read notifications' : 'No notifications yet'}
               </h3>
-              <p className="text-gray-600">
+              <p className="text-sm text-gray-500">
                 {filter === 'unread' ? 'All caught up! You have no unread notifications.' :
                  filter === 'read' ? 'No notifications have been read yet.' :
                  'You\'ll see your notifications here when you receive them.'}
@@ -190,13 +192,21 @@ const Notification = () => {
                 return (
                   <div
                     key={notification.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleNotificationClick(notification)}
-                    className={`p-6 hover:bg-gray-50 cursor-pointer transition-colors ${
-                      !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleNotificationClick(notification);
+                      }
+                    }}
+                    className={`p-4 sm:p-5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-primary-soft ${
+                      !notification.read ? 'bg-primary-soft border-l-4 border-l-primary hover:bg-primary-light' : 'hover:bg-gray-50'
                     }`}
                   >
-                    <div className="flex items-start space-x-4">
-                      <div className="text-2xl flex-shrink-0">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white text-xl shadow-sm">
                         {getNotificationIcon(notification.type)}
                       </div>
                       
@@ -206,17 +216,17 @@ const Notification = () => {
                             <h3 className="text-base font-semibold text-gray-900 mb-1">
                               {notification.title}
                             </h3>
-                            <p className="text-gray-700 mb-2">
+                            <p className="text-sm text-gray-700 mb-2">
                               {notification.message}
                             </p>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                               <span>{formatTimeAgo(notification.created_at)}</span>
-                              <span className="capitalize bg-gray-100 px-2 py-1 rounded-full text-xs">
+                              <span className="badge capitalize bg-gray-100 text-gray-600 font-medium">
                                 {notification.type}
                               </span>
                               {/* FIXED: Show Order #ID instead of order number */}
                               {orderDisplayText && (
-                                <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded-full text-xs">
+                                <span className="badge bg-primary-light text-secondary font-medium">
                                   {orderDisplayText}
                                 </span>
                               )}
@@ -224,7 +234,7 @@ const Notification = () => {
                           </div>
                           
                           {!notification.read && (
-                            <div className="w-3 h-3 bg-blue-500 rounded-full flex-shrink-0 ml-4"></div>
+                            <span className="mt-1.5 ml-3 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-primary" aria-label="Unread"></span>
                           )}
                         </div>
                       </div>
@@ -239,7 +249,7 @@ const Notification = () => {
         {loading && notifications.length > 0 && (
           <div className="text-center py-4">
             <div className="inline-flex items-center px-4 py-2 text-sm text-gray-600">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+              <div className="spinner h-4 w-4 border-2 mr-2"></div>
               Loading more notifications...
             </div>
           </div>

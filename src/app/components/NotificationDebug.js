@@ -112,7 +112,7 @@ const NotificationDebug = () => {
     switch (permission) {
       case 'granted': return 'text-green-600 bg-green-50';
       case 'denied': return 'text-red-600 bg-red-50';
-      default: return 'text-yellow-600 bg-yellow-50';
+      default: return 'text-primary-ink bg-primary-soft';
     }
   };
 

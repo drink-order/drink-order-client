@@ -134,10 +134,10 @@ const Order = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-yellow-500 border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading your orders...</p>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center" role="status" aria-live="polite">
+          <div className="spinner mx-auto h-10 w-10 mb-4"></div>
+          <p className="text-gray-600 font-medium">Loading your orders...</p>
         </div>
       </div>
     );
@@ -145,15 +145,15 @@ const Order = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <h3 className="text-lg font-semibold text-red-800 mb-2">Error Loading Orders</h3>
-          <p className="text-red-600 mb-4">{error}</p>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="surface w-full max-w-sm p-6 text-center" role="alert">
+          <h3 className="section-title mb-1">We couldn&apos;t load your orders</h3>
+          <p className="text-sm text-gray-600 mb-5">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+            className="btn-primary w-full"
           >
-            Try Again
+            Try again
           </button>
         </div>
       </div>
@@ -161,53 +161,61 @@ const Order = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 pb-24">
+    <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
       <div className="max-w-md mx-auto">
         {!selectedOrder ? (
           // Order History List
           <div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-6 text-center">Order History</h1>
+            <h1 className="page-title mb-5">Order History</h1>
             
             {orders.length === 0 ? (
-              <div className="text-center py-12">
-                <div className="bg-white rounded-lg shadow-md p-8">
-                  <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="text-center py-6">
+                <div className="surface p-8">
+                  <svg className="w-14 h-14 text-primary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                   </svg>
-                  <h3 className="text-lg font-semibold text-gray-700 mb-2">No Orders Yet</h3>
-                  <p className="text-gray-500 mb-4">You haven&apos;t placed any orders yet.</p>
+                  <h3 className="section-title mb-1">No Orders Yet</h3>
+                  <p className="text-sm text-gray-500 mb-5">You haven&apos;t placed any orders yet.</p>
                   <button
                     onClick={() => {
                       window.dispatchEvent(new CustomEvent('drinkDetailsClose'));
                       router.push('/');
                     }}
-                    className="bg-yellow-500 text-white px-6 py-2 rounded-lg hover:bg-yellow-600 transition-colors"
+                    className="btn-primary px-6"
                   >
                     Start Ordering
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {orders.map((order) => {
                   const orderItems = getOrderItems(order);
                   return (
                     <div
                       key={order.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleOrderClick(order)}
-                      className="bg-white rounded-lg shadow-md p-4 cursor-pointer hover:shadow-lg transition-shadow"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOrderClick(order);
+                        }
+                      }}
+                      className="surface-hover p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <div className="flex justify-between items-start mb-3">
                         <div>
-                          <h3 className="font-semibold text-gray-800">Order #{order.id}</h3>
-                          <p className="text-sm text-gray-600">{formatDateTime(order.created_at)}</p>
+                          <h3 className="font-semibold text-gray-900">Order #{order.id}</h3>
+                          <p className="text-sm text-gray-500">{formatDateTime(order.created_at)}</p>
                         </div>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.order_status)}`}>
+                        <span className={`badge ${getStatusColor(order.order_status)}`}>
                           {getStatusText(order.order_status)}
                         </span>
                       </div>
                       
-                      <div className="border-t border-gray-200 pt-3">
+                      <div className="border-t border-gray-100 pt-3">
                         <div className="flex justify-between items-center">
                           <div>
                             <p className="text-sm text-gray-600">
@@ -222,8 +230,8 @@ const Order = () => {
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="font-bold text-gray-800">${parseFloat(order.total_price).toFixed(2)}</p>
-                            <p className="text-xs text-gray-500">View Details →</p>
+                            <p className="font-bold text-secondary">${parseFloat(order.total_price).toFixed(2)}</p>
+                            <p className="text-xs font-medium text-primary-ink">View Details →</p>
                           </div>
                         </div>
                       </div>
@@ -239,16 +247,17 @@ const Order = () => {
             <div className="flex items-center mb-6">
               <button
                 onClick={handleBackToList}
-                className="mr-4 p-2 rounded-full hover:bg-gray-200 transition-colors"
+                aria-label="Back to order history"
+                className="mr-3 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm hover:bg-primary-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
-              <h1 className="text-xl font-bold text-gray-800">Order Details</h1>
+              <h1 className="page-title text-xl">Order Details</h1>
             </div>
 
-            <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div className="surface p-5 mb-5">
               {/* Order Header */}
               <div className="flex justify-between items-start mb-4">
                 <div>
@@ -258,21 +267,21 @@ const Order = () => {
                     <p className="text-sm text-gray-500">Customer: {selectedOrder.customer_name}</p>
                   )}
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedOrder.order_status)}`}>
+                <span className={`badge px-3 py-1 text-sm ${getStatusColor(selectedOrder.order_status)}`}>
                   {getStatusText(selectedOrder.order_status)}
                 </span>
               </div>
 
               {/* Order Items */}
-              <div className="space-y-4 mb-6">
-                <h3 className="font-semibold text-gray-800">Items Ordered:</h3>
+              <div className="space-y-3 mb-5">
+                <h3 className="font-semibold text-gray-900">Items Ordered</h3>
                 {getOrderItems(selectedOrder).map((item, index) => {
                   const product = item.product_size?.product || item.productSize?.product;
                   const size = item.product_size?.size || item.productSize?.size;
                   const itemTotal = calculateItemTotal(item);
                   
                   return (
-                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                    <div key={index} className="rounded-xl bg-gray-50 p-4">
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <div className="flex justify-between items-start mb-2">
@@ -319,10 +328,10 @@ const Order = () => {
               </div>
 
               {/* Order Summary */}
-              <div className="border-t border-gray-200 pt-4">
+              <div className="border-t border-gray-100 pt-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-lg font-semibold text-gray-800">Total:</span>
-                  <span className="text-xl font-bold text-gray-800">
+                  <span className="text-lg font-semibold text-gray-900">Total</span>
+                  <span className="text-xl font-bold text-secondary">
                     ${parseFloat(selectedOrder.total_price).toFixed(2)}
                   </span>
                 </div>
@@ -332,7 +341,7 @@ const Order = () => {
             {/* Action Buttons */}
             <div className="space-y-3">
               {selectedOrder.order_status === 'ready_for_pickup' && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                <div className="bg-green-50 border border-green-200 rounded-2xl p-4">
                   <div className="flex items-center">
                     <svg className="w-5 h-5 text-green-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -343,7 +352,7 @@ const Order = () => {
               )}
 
               {selectedOrder.order_status === 'preparing' && (
-                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+                <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4">
                   <div className="flex items-center">
                     <svg className="w-5 h-5 text-orange-600 mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -358,7 +367,7 @@ const Order = () => {
                   window.dispatchEvent(new CustomEvent('drinkDetailsClose'));
                   router.push('/');
                 }}
-                className="w-full bg-yellow-500 text-white py-3 rounded-lg font-semibold hover:bg-yellow-600 transition-colors"
+                className="btn-primary btn-lg w-full"
               >
                 Order More Drinks
               </button>

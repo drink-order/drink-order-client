@@ -188,7 +188,7 @@ const FloatingOrderButton = () => {
     switch (status) {
       case 'preparing': return 'bg-orange-500 hover:bg-orange-600';
       case 'ready_for_pickup': return 'bg-green-500 hover:bg-green-600';
-      default: return 'bg-yellow-500 hover:bg-yellow-600';
+      default: return 'bg-secondary hover:bg-secondary-dark';
     }
   };
 

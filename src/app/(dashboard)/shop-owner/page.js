@@ -33,7 +33,7 @@ const ShopOwnerDashboard = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "overview" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "overview" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("overview")}
               >
@@ -46,7 +46,7 @@ const ShopOwnerDashboard = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "staff" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "staff" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("staff")}
               >
@@ -59,7 +59,7 @@ const ShopOwnerDashboard = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "product" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "product" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("product")}
               >
@@ -72,7 +72,7 @@ const ShopOwnerDashboard = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "topping" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "topping" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("topping")}
               >
@@ -86,7 +86,7 @@ const ShopOwnerDashboard = () => {
         </div>
         <button
           className={`p-4 flex items-center space-x-3 w-full text-left ${
-            activeTab === "profile" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+            activeTab === "profile" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
           }`}
           onClick={() => handleTabChange("profile")}
         >

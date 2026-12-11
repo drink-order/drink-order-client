@@ -126,9 +126,9 @@ const OrderSucContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center pb-16">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-yellow-500 border-t-transparent mx-auto mb-4"></div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center pb-16">
+        <div className="text-center" role="status" aria-live="polite">
+          <div className="spinner h-12 w-12 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading order details...</p>
         </div>
       </div>
@@ -137,18 +137,18 @@ const OrderSucContent = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 pb-16">
-        <div className="text-center bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <div className="text-red-600 mb-4">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 pb-16">
+        <div className="surface w-full max-w-sm p-6 text-center" role="alert">
+          <div className="text-red-500 mb-4">
             <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-red-800 mb-2">Error</h3>
-          <p className="text-red-600 mb-4">{error}</p>
+          <h3 className="section-title mb-1">Something went wrong</h3>
+          <p className="text-sm text-gray-600 mb-5">{error}</p>
           <button
             onClick={() => router.push('/')}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+            className="btn-primary w-full"
           >
             Go Back Home
           </button>
@@ -160,20 +160,25 @@ const OrderSucContent = () => {
   const orderItems = getOrderItems(order);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6 px-4 pb-20">
+    <div className="min-h-screen bg-gray-50 px-4 pt-6 pb-28">
       <div className="max-w-md mx-auto">
         <SuccessAnimate />
         
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="text-center mb-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">Order Confirmed!</h2>
-            <p className="text-gray-600">Order ID: #{order.id}</p>
+        <div className="surface p-5 mb-5">
+          <div className="text-center mb-5">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary">
+              <svg className="h-8 w-8 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h2 className="page-title text-xl mb-1">Order Confirmed!</h2>
+            <p className="text-gray-500">Order ID: #{order.id}</p>
             {order.customer_name && (
               <p className="text-sm text-gray-500 mt-1">Customer: {order.customer_name}</p>
             )}
           </div>
 
-          <div className={`rounded-lg p-4 mb-4 text-center ${getStatusColor(order.order_status)}`}>
+          <div className={`rounded-2xl p-4 mb-5 text-center ${getStatusColor(order.order_status)}`}>
             <div className="flex items-center justify-center mb-2">
               {order.order_status === 'preparing' && (
                 <div className="w-3 h-3 bg-orange-500 rounded-full animate-pulse mr-2"></div>
@@ -192,14 +197,14 @@ const OrderSucContent = () => {
             )}
           </div>
 
-          <div className="space-y-4 mb-6">
-            <h3 className="font-semibold text-gray-800">Your Order:</h3>
+          <div className="space-y-3 mb-5">
+            <h3 className="font-semibold text-gray-900">Your Order</h3>
             {orderItems.map((item, index) => {
               const product = item.product_size?.product || item.productSize?.product;
               const size = item.product_size?.size || item.productSize?.size;
               
               return (
-                <div key={index} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div key={index} className="rounded-xl p-4 bg-gray-50">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <div className="flex justify-between items-start mb-2">
@@ -243,10 +248,10 @@ const OrderSucContent = () => {
             })}
           </div>
 
-          <div className="border-t border-gray-200 pt-4">
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-lg font-semibold text-gray-800">Total Amount:</span>
-              <span className="text-2xl font-bold text-gray-800">
+          <div className="border-t border-gray-100 pt-4">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-lg font-semibold text-gray-900">Total Amount</span>
+              <span className="text-2xl font-bold text-secondary">
                 ${parseFloat(order.total_price).toFixed(2)}
               </span>
             </div>
@@ -259,7 +264,7 @@ const OrderSucContent = () => {
 
         <div className="space-y-3 mb-8">
           {order.order_status === 'ready_for_pickup' && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center mb-4">
+            <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-center">
               <div className="flex items-center justify-center mb-2">
                 <svg className="w-6 h-6 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -279,14 +284,14 @@ const OrderSucContent = () => {
               window.dispatchEvent(new CustomEvent('drinkDetailsClose'));
               router.push('/');
             }}
-            className="w-full bg-yellow-500 text-white py-3 rounded-lg font-semibold hover:bg-yellow-600 transition-colors shadow-md"
+            className="btn-primary btn-lg w-full shadow-sm"
           >
             Order More Drinks
           </button>
 
           <button
             onClick={() => router.push('/order')}
-            className="w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+            className="btn-outline btn-lg w-full"
           >
             View Order History
           </button>
@@ -301,7 +306,7 @@ const OrderSucPage = () => {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-yellow-500 border-t-transparent mx-auto mb-6"></div>
+          <div className="spinner h-12 w-12 mx-auto mb-6"></div>
           <p className="text-gray-600">Loading order details...</p>
         </div>
       </div>

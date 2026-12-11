@@ -51,8 +51,12 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
   // Loading is handled by the menu page; here no data means the menu is empty
   if (!drinks.length || !categories.length) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-gray-600">No drinks are available right now.</p>
+      <div className="surface mx-auto max-w-sm p-8 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-2xl">
+          🥤
+        </div>
+        <h3 className="section-title mb-1">The menu is empty</h3>
+        <p className="text-sm text-gray-500">No drinks are available right now. Please check back soon.</p>
       </div>
     );
   }
@@ -60,20 +64,22 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
   return (
     <div className="w-full">
       {/* Search Bar */}
-      <div className="mb-4 relative">
+      <div className="mb-4">
         <div className="relative">
-          <AiOutlineSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <AiOutlineSearch className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
           <input
             type="search"
             placeholder="Search for drinks..."
+            aria-label="Search for drinks"
             value={searchTerm}
             onChange={handleSearch}
-            className="w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500"
+            className="field rounded-2xl py-3 pl-11 pr-10 text-base shadow-sm"
           />
           {searchTerm && (
             <button
               onClick={clearSearch}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600"
             >
               ✕
             </button>
@@ -81,27 +87,25 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
         </div>
         
         {searchTerm && (
-          <div className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-gray-500" aria-live="polite">
             {activeSearch.length > 0 
-              ? `Found ${activeSearch.length} drinks`
+              ? `Found ${activeSearch.length} drink${activeSearch.length !== 1 ? "s" : ""}`
               : 'No drinks found'
             }
-          </div>
+          </p>
         )}
       </div>
 
       {/* Category Buttons */}
-      <div className="mb-4">
-        <div className="flex overflow-x-auto space-x-2 pb-2">
+      <div className="-mx-4 mb-5 px-4 sm:mx-0 sm:px-0">
+        <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
           {categories.map((category, index) => (
             <button
               key={category.id}
+              role="tab"
+              aria-selected={activeCategory === index}
               onClick={() => handleCategoryClick(index)}
-              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap border ${
-                activeCategory === index
-                  ? "bg-yellow-500 text-white border-yellow-500"
-                  : "bg-white text-gray-700 border-gray-300 hover:bg-yellow-50 hover:border-yellow-300"
-              }`}
+              className={`chip ${activeCategory === index ? "chip-active" : ""}`}
             >
               {category.nameCategory}
             </button>
@@ -110,13 +114,14 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
       </div>
 
       {/* Category Title */}
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-bold text-gray-800">
-          {categories[activeCategory]?.nameCategory} ({filteredDrinks.length})
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="section-title sm:text-xl">
+          {categories[activeCategory]?.nameCategory}
+          <span className="ml-2 text-sm font-medium text-gray-400">{filteredDrinks.length}</span>
         </h2>
         
         {searchTerm && (
-          <span className="text-sm text-yellow-600 bg-yellow-50 px-2 py-1 rounded">
+          <span className="badge bg-primary-soft text-primary-ink">
             Filtered
           </span>
         )}
@@ -125,7 +130,7 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
       {/* Products Grid */}
       <div>
         {filteredDrinks.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filteredDrinks.map((drink) => (
               <Card
                 key={drink.id}
@@ -140,24 +145,22 @@ const CategorySelector = ({ drinks, categories, onCardClick, activeCategory, onC
             ))}
           </div>
         ) : (
-          <div className="text-center py-8">
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-700 mb-2">No drinks found</h3>
-              <p className="text-gray-500 text-sm">
-                {searchTerm 
-                  ? `No drinks match "${searchTerm}" in this category`
-                  : "No drinks available in this category"
-                }
-              </p>
-              {searchTerm && (
-                <button
-                  onClick={clearSearch}
-                  className="mt-3 text-yellow-600 hover:text-yellow-700 font-medium text-sm"
-                >
-                  Clear search
-                </button>
-              )}
+          <div className="surface px-6 py-10 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-2xl">
+              🔍
             </div>
+            <h3 className="section-title mb-1">No drinks found</h3>
+            <p className="text-sm text-gray-500">
+              {searchTerm 
+                ? `No drinks match "${searchTerm}" in this category`
+                : "No drinks available in this category"
+              }
+            </p>
+            {searchTerm && (
+              <button onClick={clearSearch} className="btn-outline mt-4">
+                Clear search
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -192,7 +192,7 @@ const Overview = () => {
         
         <div className="bg-white p-4 rounded-lg shadow-md">
           <h3 className="text-lg font-semibold">Total Revenue</h3>
-          <p className="text-2xl font-bold text-yellow-600">
+          <p className="text-2xl font-bold text-primary-ink">
             ${Number(dashboardData.revenue.total || 0).toFixed(2)}
           </p>
           <p className="text-sm text-gray-600">({timeFrame === 'all' ? 'All time' : getPeriodLabel()})</p>

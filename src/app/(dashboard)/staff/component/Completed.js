@@ -328,14 +328,14 @@ const Completed = () => {
                 placeholder="Search orders..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
               />
             </div>
             {/* Sort Dropdown */}
             <select
               value={sortOption}
               onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="Newest">Sort by: Newest</option>
               <option value="Oldest">Sort by: Oldest</option>
@@ -360,7 +360,7 @@ const Completed = () => {
 
       {loading ? (
         <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
           <p className="text-gray-600">Loading orders...</p>
         </div>
       ) : error ? (
@@ -436,7 +436,7 @@ const Completed = () => {
                     <div className="flex justify-center space-x-2">
                       <button
                         onClick={() => viewOrderDetails(order.id)}
-                        className="bg-blue-500 text-white hover:bg-blue-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
+                        className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
                         disabled={loading}
                       >
                         <MdVisibility className="w-4 h-4" />

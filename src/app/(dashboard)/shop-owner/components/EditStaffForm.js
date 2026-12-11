@@ -101,7 +101,7 @@ const EditStaffForm = ({ staff, onBack, onUpdate }) => {
                   placeholder="Enter full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                   required
                   disabled={loading}
                 />
@@ -117,7 +117,7 @@ const EditStaffForm = ({ staff, onBack, onUpdate }) => {
                   placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                   required
                   disabled={loading}
                 />
@@ -134,7 +134,7 @@ const EditStaffForm = ({ staff, onBack, onUpdate }) => {
                 placeholder="Enter phone number (optional)"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 disabled={loading}
               />
             </div>
@@ -147,8 +147,8 @@ const EditStaffForm = ({ staff, onBack, onUpdate }) => {
             </div>
 
             {/* Password change note */}
-            <div className="p-3 bg-yellow-50 rounded-md border border-yellow-200">
-              <p className="text-sm text-yellow-700">
+            <div className="p-3 bg-primary-soft rounded-md border border-primary-light">
+              <p className="text-sm text-primary-ink">
                 <span className="font-medium">Note:</span> To change password, please contact an administrator.
               </p>
             </div>
@@ -172,7 +172,7 @@ const EditStaffForm = ({ staff, onBack, onUpdate }) => {
               </button>
               <button 
                 type="submit" 
-                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={loading}
               >
                 {loading ? "Updating..." : "Update Staff"}

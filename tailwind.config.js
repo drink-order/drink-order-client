@@ -10,8 +10,17 @@ module.exports = {
 		colors: {
 		  background: "var(--background)",
 		  foreground: "var(--foreground)",
-		  primary: "var(--primary)",
-		  secondary: "var(--secondary)",
+		  primary: {
+			DEFAULT: "var(--primary)",
+			dark: "var(--primary-dark)",
+			soft: "var(--primary-soft)",
+			light: "var(--primary-light)",
+			ink: "var(--primary-ink)",
+		  },
+		  secondary: {
+			DEFAULT: "var(--secondary)",
+			dark: "var(--secondary-dark)",
+		  },
 		  black: "var(--black)",
 		  black1: "var(--black1)",
 		  black2: "var(--black2)",

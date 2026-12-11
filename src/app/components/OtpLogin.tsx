@@ -252,7 +252,7 @@ function OtpLogin() {
     <div role="status" className="flex justify-center">
       <svg
         aria-hidden="true"
-        className="w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
+        className="w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-primary"
         viewBox="0 0 100 101"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -301,7 +301,7 @@ function OtpLogin() {
                 value={otp[index] || ''}
                 onChange={(e) => handleOtpInputChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
-                className="w-12 h-12 text-center text-xl font-semibold border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none disabled:bg-gray-100"
+                className="w-12 h-12 text-center text-xl font-semibold border-2 border-gray-300 rounded-lg focus:border-primary focus:outline-none disabled:bg-gray-100"
                 disabled={isPending || isVerifying}
                 autoComplete="one-time-code"
               />
@@ -333,7 +333,7 @@ function OtpLogin() {
         <button
           onClick={verifyOtpCode}
           disabled={isPending || isVerifying || otp.length !== 6}
-          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed mb-4 transition-colors"
+          className="w-full bg-primary text-secondary py-3 px-4 rounded-lg hover:bg-primary-dark disabled:bg-gray-400 disabled:cursor-not-allowed mb-4 transition-colors"
         >
           {isPending || isVerifying ? "Verifying..." : "Verify Code"}
         </button>
@@ -344,7 +344,7 @@ function OtpLogin() {
           <button
             onClick={resendOtp}
             disabled={resendCountdown > 0 || isPending || isVerifying}
-            className="text-blue-600 hover:text-blue-800 disabled:text-gray-400 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+            className="text-primary-ink hover:text-secondary disabled:text-gray-400 disabled:cursor-not-allowed text-sm font-medium transition-colors"
           >
             {resendCountdown > 0 
               ? `Resend in ${resendCountdown}s` 

@@ -291,7 +291,7 @@ const AccountManagement = () => {
   // if (loading) {
   //   return (
   //     <div className="flex justify-center items-center py-8">
-  //       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+  //       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
   //       <p className="text-gray-600">Loading accounts...</p>
   //     </div>
   //   );
@@ -327,14 +327,14 @@ const AccountManagement = () => {
                 placeholder="Search accounts..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+                className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
               />
             </div>
             {/* Sort Dropdown */}
             <select
               value={sortOption}
               onChange={handleSortChange}
-              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="Newest">Sort by: Newest</option>
               <option value="Oldest">Sort by: Oldest</option>
@@ -342,7 +342,7 @@ const AccountManagement = () => {
             {/* Add Button */}
             <button
               onClick={handleAddAccount}
-              className="w-full sm:w-auto px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center justify-center gap-2"
               disabled={loading}
             >
               <HiPlus className="w-4 h-4" />
@@ -361,7 +361,7 @@ const AccountManagement = () => {
           {accounts.length === 0 && (
             <button
               onClick={handleAddAccount}
-              className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200"
+              className="mt-4 px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
             >
               Add Your First Account
             </button>
@@ -396,7 +396,7 @@ const AccountManagement = () => {
                       </td>
                       <td className="p-3 border border-gray-300">
                         <div 
-                          className="truncate cursor-pointer hover:text-blue-600 transition-colors duration-200 max-w-56 mx-auto" 
+                          className="truncate cursor-pointer hover:text-primary-ink transition-colors duration-200 max-w-56 mx-auto" 
                           title={`Click to copy: ${account.email}`}
                           onClick={() => copyEmail(account.email)}
                         >
@@ -438,7 +438,7 @@ const AccountManagement = () => {
                         <div className="flex justify-center space-x-2">
                           <button
                             onClick={() => handleEdit(account.id)}
-                            className="bg-yellow-500 text-white hover:bg-yellow-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
+                            className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
                             disabled={loading}
                           >
                             <HiPencil className="w-3 h-3" />
@@ -469,7 +469,7 @@ const AccountManagement = () => {
                   <div>
                     <h3 className="font-medium text-black">#{account.id} - {account.name}</h3>
                     <div 
-                      className="text-sm text-gray-600 cursor-pointer hover:text-blue-600 transition-colors mt-1"
+                      className="text-sm text-gray-600 cursor-pointer hover:text-primary-ink transition-colors mt-1"
                       onClick={() => copyEmail(account.email)}
                       title="Click to copy email"
                     >
@@ -497,7 +497,7 @@ const AccountManagement = () => {
                 <div className="flex justify-end space-x-2">
                   <button
                     onClick={() => handleEdit(account.id)}
-                    className="bg-yellow-500 text-white hover:bg-yellow-600 px-3 py-1 rounded text-sm flex items-center gap-1"
+                    className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm flex items-center gap-1"
                   >
                     <HiPencil className="w-3 h-3" />
                     Edit

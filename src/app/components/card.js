@@ -64,19 +64,29 @@ const Card = ({ id, image, title, price, sizes, onClick, isAvailable = true }) =
 
   return (
     <div 
-      className={`bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow duration-200 ${
-        !isAvailable ? 'opacity-60' : ''
+      role="button"
+      tabIndex={isAvailable ? 0 : -1}
+      aria-disabled={!isAvailable}
+      aria-label={`${title}, ${priceText}${!isAvailable ? ", unavailable" : ""}`}
+      className={`group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        isAvailable ? 'cursor-pointer hover:-translate-y-0.5 hover:border-primary hover:shadow-md' : 'cursor-not-allowed opacity-60'
       }`} 
       onClick={isAvailable ? onClick : undefined}
+      onKeyDown={(e) => {
+        if (isAvailable && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
     >
-      {/* Product Image - Made smaller with better sizing */}
-      <div className="relative bg-gray-50 overflow-hidden">
+      {/* Product Image */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-gray-50">
         {!imageError ? (
           <>
             {/* Loading placeholder */}
             {!imageLoaded && (
-              <div className="absolute inset-0 bg-gray-200 animate-pulse flex items-center justify-center">
-                <svg className="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+              <div className="absolute inset-0 flex animate-pulse items-center justify-center bg-gray-100">
+                <svg className="h-8 w-8 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
                 </svg>
               </div>
@@ -85,24 +95,19 @@ const Card = ({ id, image, title, price, sizes, onClick, isAvailable = true }) =
             <img 
               src={imageSrc} 
               alt={title} 
-              className={`w-full h-28 object-cover transition-all duration-300 ${
+              className={`h-full w-full object-cover object-center transition-all duration-300 group-hover:scale-105 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
-              } hover:scale-105`}
+              }`}
               onError={handleImageError}
               onLoad={handleImageLoad}
               loading="lazy"
-              style={{
-                objectPosition: 'center',
-                minHeight: '112px',
-                maxHeight: '112px'
-              }}
             />
           </>
         ) : (
           /* Fallback placeholder when all images fail */
-          <div className="w-full h-28 bg-gray-100 flex items-center justify-center">
+          <div className="flex h-full w-full items-center justify-center bg-gray-100">
             <svg 
-              className="w-12 h-12 text-gray-400" 
+              className="h-12 w-12 text-gray-300" 
               fill="currentColor" 
               viewBox="0 0 20 20"
             >
@@ -113,8 +118,8 @@ const Card = ({ id, image, title, price, sizes, onClick, isAvailable = true }) =
         
         {/* Availability Overlay */}
         {!isAvailable && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <span className="bg-white text-gray-800 px-2 py-1 rounded text-xs font-medium">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+            <span className="badge bg-white text-gray-800">
               Unavailable
             </span>
           </div>
@@ -122,44 +127,33 @@ const Card = ({ id, image, title, price, sizes, onClick, isAvailable = true }) =
         
         {/* Size Badge */}
         {sizes && sizes.length > 1 && isAvailable && (
-          <div className="absolute top-1 left-1">
-            <span className="bg-yellow-400 text-yellow-900 px-1 py-0.5 rounded text-xs font-bold">
-              {sizes.length}
-            </span>
-          </div>
+          <span className="badge absolute left-2 top-2 bg-white/90 text-secondary shadow-sm">
+            {sizes.length} sizes
+          </span>
         )}
       </div>
 
-      {/* Product Details - Reduced padding */}
-      <div className="p-2 space-y-2">
-        {/* Title - Smaller text */}
-        <h3 className="font-semibold text-gray-900 text-xs leading-tight line-clamp-2" title={title}>
+      {/* Product Details */}
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-gray-900" title={title}>
           {title}
         </h3>
 
-        {/* Price and Button - Smaller elements */}
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="font-bold text-gray-900 text-sm">
-              {priceText}
-            </span>
-            {sizes && sizes.length > 1 && (
-              <div className="text-xs text-gray-500">
-                Multiple sizes
-              </div>
-            )}
-          </div>
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <span className="text-sm font-bold text-secondary">
+            {priceText}
+          </span>
           
-          <button 
-            className={`px-2 py-1 rounded-md text-xs font-medium transition-colors duration-200 ${
+          <span
+            aria-hidden="true"
+            className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-lg font-bold leading-none transition-colors duration-200 ${
               isAvailable 
-                ? 'bg-yellow-500 text-white hover:bg-yellow-600' 
-                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                ? 'bg-primary text-secondary group-hover:bg-primary-dark' 
+                : 'bg-gray-200 text-gray-400'
             }`}
-            disabled={!isAvailable}
           >
-            {isAvailable ? 'Add' : 'N/A'}
-          </button>
+            +
+          </span>
         </div>
       </div>
     </div>
