@@ -78,8 +78,9 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
         <div className="text-center" role="status" aria-live="polite">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-yellow-600 border-t-transparent mx-auto"></div>
-          <p className="mt-6 text-gray-600 text-lg font-medium">
+          <Image src="/logo-192.png" alt="" width={72} height={72} className="mx-auto mb-4" priority />
+          <div className="spinner mx-auto h-10 w-10"></div>
+          <p className="mt-4 text-gray-600 font-medium">
             {loading ? "Loading your experience..." : "Loading menu..."}
           </p>
         </div>
@@ -95,14 +96,14 @@ export default function Home() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <h3 className="text-lg font-semibold text-red-800 mb-2">Error Loading Menu</h3>
-          <p className="text-red-600 mb-4">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
-          >
-            Try Again
+        <div className="surface w-full max-w-sm p-6 text-center" role="alert">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-2xl">
+            ☕
+          </div>
+          <h3 className="section-title mb-1">We couldn&apos;t load the menu</h3>
+          <p className="text-sm text-gray-600 mb-5">{error}</p>
+          <button onClick={() => window.location.reload()} className="btn-primary w-full">
+            Try again
           </button>
         </div>
       </div>
@@ -111,35 +112,47 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header with clean design */}
-      <div className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
-        <div className="flex justify-between items-center px-4 sm:px-6 py-4">
-          <div className="flex flex-col">
-            <span className="text-lg sm:text-xl font-bold text-gray-800">
-              Hello, {userName}! 👋
-            </span>
-            <span className="text-xs sm:text-sm text-gray-500 mt-1">
-              What would you like to drink today?
-            </span>
-          </div>
-          <Link href="/account" className="flex-shrink-0">
-            <div className="relative">
-              <Image
-                src={"/user_icon.png"}
-                alt="Profile"
-                width={44}
-                height={44}
-                className="rounded-full border-2 border-yellow-500 shadow-md hover:shadow-lg transition-shadow duration-200"
-              />
-              <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white"></div>
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Image
+              src="/logo-192.png"
+              alt="One Cup"
+              width={40}
+              height={40}
+              className="h-10 w-10 flex-shrink-0"
+              priority
+            />
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold text-gray-900 sm:text-lg">
+                Hello, {userName}! 👋
+              </p>
+              <p className="truncate text-xs text-gray-500 sm:text-sm">
+                What would you like to drink today?
+              </p>
             </div>
+          </div>
+          <Link
+            href="/account"
+            aria-label="Your account"
+            className="relative flex-shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <Image
+              src={"/user_icon.png"}
+              alt="Profile"
+              width={44}
+              height={44}
+              className="rounded-full border-2 border-primary shadow-sm transition-shadow duration-200 hover:shadow-md"
+            />
+            <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-green-500"></span>
           </Link>
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
-      <div className="flex-1 pb-20">
-        <div className="px-4 sm:px-6 py-6">
+      <main className="flex-1 pb-28">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
           <CategorySelector
             drinks={products}
             categories={categories}
@@ -155,7 +168,7 @@ export default function Home() {
             <DrinkDetails drink={selectedDrink} onBack={handleBack} />
           </div>
         )}
-      </div>
+      </main>
       
       <FloatingOrderButton />
     </div>

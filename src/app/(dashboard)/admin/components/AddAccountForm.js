@@ -129,8 +129,8 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-base ${
-                    validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                    validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
                   disabled={loading}
@@ -150,8 +150,8 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-base ${
-                    validationErrors.email ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                    validationErrors.email ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
                   disabled={loading}
@@ -171,8 +171,8 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter phone number (optional)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-base ${
-                    validationErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                    validationErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   disabled={loading}
                 />
@@ -191,7 +191,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   id="role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   disabled={loading}
                 >
                   <option value="user">User</option>
@@ -211,8 +211,8 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Enter password (min. 6 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-base ${
-                    validationErrors.password ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                  className={`w-full border px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-base ${
+                    validationErrors.password ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-primary'
                   }`}
                   required
                   disabled={loading}
@@ -232,7 +232,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
                   placeholder="Confirm password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   required
                   disabled={loading}
                 />
@@ -276,7 +276,7 @@ const AddAccountForm = ({ onBack, onAdd }) => {
               </button>
               <button 
                 type="submit" 
-                className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                className="px-8 py-3 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                 disabled={loading}
               >
                 {loading ? "Adding..." : "Add Account"}

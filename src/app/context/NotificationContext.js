@@ -111,7 +111,7 @@ export const NotificationProvider = ({ children }) => {
           <h4 class="font-semibold text-gray-900 text-sm leading-tight">${notification.title}</h4>
           <p class="text-gray-600 text-sm mt-1 leading-tight">${notification.message}</p>
           <div class="flex space-x-2 mt-3">
-            <button class="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition-colors" onclick="window.location.href='/notification'">
+            <button class="text-xs bg-primary text-secondary px-3 py-1 rounded hover:bg-primary-dark transition-colors" onclick="window.location.href='/notification'">
               View
             </button>
             <button class="text-xs bg-gray-300 text-gray-700 px-3 py-1 rounded hover:bg-gray-400 transition-colors" onclick="this.closest('.custom-notification-toast').remove()">

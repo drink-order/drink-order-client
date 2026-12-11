@@ -45,7 +45,7 @@ export default function StaffDashboard() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-yellow-600 border-t-transparent mx-auto"></div>
+          <div className="spinner h-16 w-16 mx-auto"></div>
           <p className="mt-6 text-gray-600 text-lg font-medium">Loading your dashboard...</p>
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function StaffDashboard() {
         <div className="p-4 border-b border-gray-200">
           <h1 className="ml-2 text-lg text-black font-bold flex items-center">
             <span className="mr-2 p-1">
-              <FaCoffee className="text-yellow-500" />
+              <FaCoffee className="text-primary-ink" />
             </span>
             COFFEE SHOP
           </h1>
@@ -80,8 +80,8 @@ export default function StaffDashboard() {
                 <button
                   className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
                     activeTab === "received"
-                      ? "bg-yellow-400 text-white shadow-md"
-                      : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                      ? "bg-primary text-secondary shadow-md"
+                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                   }`}
                   onClick={() => handleTabChange("received")}
                 >
@@ -95,8 +95,8 @@ export default function StaffDashboard() {
                 <button
                   className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
                     activeTab === "ready"
-                      ? "bg-yellow-400 text-white shadow-md"
-                      : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                      ? "bg-primary text-secondary shadow-md"
+                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                   }`}
                   onClick={() => handleTabChange("ready")}
                 >
@@ -110,8 +110,8 @@ export default function StaffDashboard() {
                 <button
                   className={`w-full flex items-center px-3 py-3 rounded-md text-left transition-colors duration-200 ${
                     activeTab === "completed"
-                      ? "bg-yellow-400 text-white shadow-md"
-                      : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                      ? "bg-primary text-secondary shadow-md"
+                      : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                   }`}
                   onClick={() => handleTabChange("completed")}
                 >
@@ -130,8 +130,8 @@ export default function StaffDashboard() {
           <button
             className={`w-full flex items-center space-x-3 p-3 rounded-md text-left transition-colors duration-200 ${
               activeTab === "profile"
-                ? "bg-yellow-400 text-white shadow-md"
-                : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                ? "bg-primary text-secondary shadow-md"
+                : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
             }`}
             onClick={() => handleTabChange("profile")}
           >
@@ -155,7 +155,7 @@ export default function StaffDashboard() {
           <h1 className="text-xl text-black flex items-center">
             Hello, {userName}
             <span className="ml-2 p-1">
-              <PiHandWavingBold className="text-yellow-500" />
+              <PiHandWavingBold className="text-primary-ink" />
             </span>
             !
           </h1>
@@ -171,7 +171,7 @@ export default function StaffDashboard() {
         <div className="p-0">
           <Suspense fallback={
             <div className="flex justify-center items-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               <p className="ml-3 text-gray-600">Loading...</p>
             </div>
           }>

@@ -585,7 +585,7 @@ const handleCreateInvitation = async () => {
   if (!user) {
     return (
       <div className="flex justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -601,7 +601,7 @@ const handleCreateInvitation = async () => {
   if (loading && invitations.length === 0) {
     return (
       <div className="flex flex-col justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
         <p className="text-gray-600">Loading invitations...</p>
       </div>
     );
@@ -661,7 +661,7 @@ const handleCreateInvitation = async () => {
                 placeholder="Search by token, table, or date..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-80 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+                className="w-full sm:w-80 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
               />
             </div>
             
@@ -669,7 +669,7 @@ const handleCreateInvitation = async () => {
             <select
               value={sortOption}
               onChange={handleSortChange}
-              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="Newest">Sort by: Newest</option>
               <option value="Oldest">Sort by: Oldest</option>
@@ -679,7 +679,7 @@ const handleCreateInvitation = async () => {
             {hasCreatePermission && (
               <button
                 onClick={handleCreateInvitation}
-                className="w-full sm:w-auto px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={creating}
               >
                 <HiPlus className="w-4 h-4" />
@@ -706,7 +706,7 @@ const handleCreateInvitation = async () => {
           {invitations.length === 0 && hasCreatePermission && (
             <button
               onClick={handleCreateInvitation}
-              className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200"
+              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
               disabled={creating}
             >
               Create Your First Invitation
@@ -744,7 +744,7 @@ const handleCreateInvitation = async () => {
                           </span>
                           <button
                             onClick={() => copyInvitationLink(invitation)}
-                            className="ml-2 text-gray-400 hover:text-blue-500 transition-colors"
+                            className="ml-2 text-gray-400 hover:text-primary-ink transition-colors"
                             title="Copy token"
                           >
                             <HiClipboard className="w-3 h-3" />
@@ -786,7 +786,7 @@ const handleCreateInvitation = async () => {
                           </button>
                           <button
                             onClick={() => copyInvitationLink(invitation)}
-                            className="bg-blue-500 text-white hover:bg-blue-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
+                            className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
                             title="Copy Invitation Link"
                           >
                             <HiClipboard className="w-3 h-3" />
@@ -829,7 +829,7 @@ const handleCreateInvitation = async () => {
                       </h3>
                       <button
                         onClick={() => copyInvitationLink(invitation)}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
+                        className="text-gray-400 hover:text-primary-ink transition-colors"
                         title="Copy token"
                       >
                         <HiClipboard className="w-4 h-4" />
@@ -869,7 +869,7 @@ const handleCreateInvitation = async () => {
                   </button>
                   <button
                     onClick={() => copyInvitationLink(invitation)}
-                    className="bg-blue-500 text-white hover:bg-blue-600 px-3 py-2 rounded text-sm flex items-center gap-1 transition-colors"
+                    className="bg-primary text-secondary hover:bg-primary-dark px-3 py-2 rounded text-sm flex items-center gap-1 transition-colors"
                     title="Copy Link"
                   >
                     <HiClipboard className="w-4 h-4" />

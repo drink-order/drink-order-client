@@ -27,22 +27,28 @@ const CounterInput = ({ value = 1, onChange, min = 1, max = 100 }) => {
       <button
         type="button"
         onClick={handleDecrement}
-        className="flex-shrink-0 bg-gray-200 hover:bg-gray-300 inline-flex items-center justify-center rounded-full h-8 w-8"
+        disabled={value <= min}
+        aria-label="Decrease quantity"
+        className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary-soft text-secondary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
       >
-        <MdRemove className="w-4 h-4 text-gray-600" />
+        <MdRemove className="h-4 w-4" />
       </button>
       <input
         type="text"
         value={value}
         onChange={handleChange}
-        className="mx-2 text-center w-12 border border-gray-300 rounded"
+        inputMode="numeric"
+        aria-label="Quantity"
+        className="mx-1.5 w-10 rounded-lg border border-gray-200 py-1 text-center font-semibold text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-soft"
       />
       <button
         type="button"
         onClick={handleIncrement}
-        className="flex-shrink-0 bg-gray-200 hover:bg-gray-300 inline-flex items-center justify-center rounded-full h-8 w-8"
+        disabled={value >= max}
+        aria-label="Increase quantity"
+        className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary-soft text-secondary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
       >
-        <MdAdd className="w-4 h-4 text-gray-600" />
+        <MdAdd className="h-4 w-4" />
       </button>
     </div>
   );

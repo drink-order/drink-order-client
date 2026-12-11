@@ -32,7 +32,7 @@ const AdminDashboard: React.FC = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "accounts" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "accounts" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("accounts")}
               >
@@ -45,7 +45,7 @@ const AdminDashboard: React.FC = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "categories" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "categories" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("categories")}
               >
@@ -58,7 +58,7 @@ const AdminDashboard: React.FC = () => {
             <li>
               <button
                 className={`w-full flex items-center px-3 py-2 rounded-md ${
-                  activeTab === "invitations" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+                  activeTab === "invitations" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
                 }`}
                 onClick={() => handleTabChange("invitations")}
               >
@@ -72,7 +72,7 @@ const AdminDashboard: React.FC = () => {
         </div>
         <button
           className={`p-4 flex items-center space-x-3 w-full text-left ${
-            activeTab === "profile" ? "bg-yellow-400 text-white" : "text-gray-700 hover:text-white hover:bg-yellow-400"
+            activeTab === "profile" ? "bg-primary text-secondary" : "text-gray-700 hover:text-secondary hover:bg-primary-soft"
           }`}
           onClick={() => handleTabChange("profile")}
         >

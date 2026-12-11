@@ -81,7 +81,7 @@ const NotificationCompo = () => {
     switch (permission) {
       case 'granted': return 'text-green-600 bg-green-50';
       case 'denied': return 'text-red-600 bg-red-50';
-      default: return 'text-yellow-600 bg-yellow-50';
+      default: return 'text-primary-ink bg-primary-soft';
     }
   };
 
@@ -169,7 +169,7 @@ const NotificationCompo = () => {
                 {notificationPermission !== 'granted' && (
                   <button
                     onClick={requestNotificationPermission}
-                    className="w-full px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+                    className="w-full px-3 py-2 bg-primary text-secondary text-sm rounded-lg hover:bg-primary-dark transition-colors"
                   >
                     Enable Notifications
                   </button>
@@ -184,7 +184,7 @@ const NotificationCompo = () => {
                   <button
                     onClick={() => setSoundEnabled(!soundEnabled)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      soundEnabled ? 'bg-blue-600' : 'bg-gray-200'
+                      soundEnabled ? 'bg-primary' : 'bg-gray-200'
                     }`}
                   >
                     <span
@@ -247,7 +247,7 @@ const NotificationCompo = () => {
                     {unreadCount > 0 && (
                       <button
                         onClick={handleMarkAllAsRead}
-                        className="text-sm text-blue-600 hover:text-blue-800"
+                        className="text-sm text-primary-ink hover:text-secondary"
                       >
                         Mark all read
                       </button>
@@ -265,7 +265,7 @@ const NotificationCompo = () => {
               <div className="max-h-96 overflow-y-auto">
                 {loading && notifications.length === 0 ? (
                   <div className="p-4 text-center text-gray-500">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto"></div>
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
                     <p className="mt-2">Loading notifications...</p>
                   </div>
                 ) : error ? (
@@ -290,7 +290,7 @@ const NotificationCompo = () => {
                           key={notification.id}
                           onClick={() => handleNotificationClick(notification)}
                           className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors ${
-                            !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                            !notification.read ? 'bg-primary-soft border-l-4 border-l-primary' : ''
                           }`}
                         >
                           <div className="flex items-start space-x-3">
@@ -311,14 +311,14 @@ const NotificationCompo = () => {
                                 </span>
                                 {/* FIXED: Show Order #ID instead of order number */}
                                 {orderDisplayText && (
-                                  <span className="text-blue-600 bg-blue-100 px-2 py-1 rounded-full">
+                                  <span className="text-secondary bg-primary-light px-2 py-1 rounded-full">
                                     {orderDisplayText}
                                   </span>
                                 )}
                               </div>
                             </div>
                             {!notification.read && (
-                              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                              <div className="w-2 h-2 bg-primary rounded-full"></div>
                             )}
                           </div>
                         </div>
@@ -335,7 +335,7 @@ const NotificationCompo = () => {
                       setShowDropdown(false);
                       window.location.href = '/notification';
                     }}
-                    className="w-full text-center text-sm text-blue-600 hover:text-blue-800"
+                    className="w-full text-center text-sm text-primary-ink hover:text-secondary"
                   >
                     View all notifications
                   </button>

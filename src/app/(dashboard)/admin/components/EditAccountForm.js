@@ -156,7 +156,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   required
                   disabled={loading}
                 />
@@ -172,7 +172,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   required
                   disabled={loading}
                 />
@@ -188,7 +188,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   placeholder="Enter phone number (optional)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   disabled={loading}
                 />
               </div>
@@ -203,7 +203,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   id="role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                  className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                   disabled={loading}
                 >
                   <option value="user">User</option>
@@ -239,7 +239,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                   <button
                     type="button"
                     onClick={() => setShowPasswordSection(true)}
-                    className="px-4 py-2 text-blue-600 hover:text-blue-700 border border-blue-600 hover:border-blue-700 rounded-md font-medium transition-colors duration-200"
+                    className="px-4 py-2 text-secondary hover:text-secondary-dark border border-secondary hover:border-secondary-dark hover:bg-primary-soft rounded-md font-medium transition-colors duration-200"
                   >
                     Change Password
                   </button>
@@ -271,7 +271,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                         placeholder="Enter current password"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                        className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                         disabled={loading}
                       />
                     </div>
@@ -287,7 +287,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                           placeholder="Enter new password (min. 6 characters)"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                           disabled={loading}
                         />
                       </div>
@@ -302,7 +302,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
                           placeholder="Confirm new password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
+                          className="w-full border border-gray-300 px-4 py-3 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base"
                           disabled={loading}
                         />
                       </div>
@@ -331,7 +331,7 @@ const EditAccountForm = ({ account, onBack, onUpdate }) => {
               </button>
               <button 
                 type="submit" 
-                className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                className="px-8 py-3 bg-primary hover:bg-primary-dark text-secondary font-medium rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                 disabled={loading}
               >
                 {loading ? "Updating..." : "Update Account"}

@@ -310,13 +310,13 @@ const StaffManagement = () => {
                 placeholder="Search staff..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-black"
               />
             </div>
             <select
               value={sortOption}
               onChange={handleSortChange}
-              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border border-gray-300 rounded-md px-3 py-2 text-black focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="ID Ascending">Sort by: ID Ascending</option>
               <option value="ID Descending">Sort by: ID Descending</option>
@@ -327,7 +327,7 @@ const StaffManagement = () => {
             </select>
             <button
               onClick={() => setShowAddNewStaff(true)}
-              className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200 flex items-center gap-2"
+              className="px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200 flex items-center gap-2"
               disabled={loading}
             >
               <HiPlus className="w-4 h-4" />
@@ -339,7 +339,7 @@ const StaffManagement = () => {
 
       {loading ? (
         <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
           <p className="text-gray-600">Loading staff...</p>
         </div>
       ) : error ? (
@@ -360,7 +360,7 @@ const StaffManagement = () => {
           {staff.length === 0 && (
             <button
               onClick={() => setShowAddNewStaff(true)}
-              className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200"
+              className="mt-4 px-4 py-2 bg-primary text-secondary rounded-md hover:bg-primary-dark transition-colors duration-200"
             >
               Add Your First Staff Member
             </button>
@@ -407,7 +407,7 @@ const StaffManagement = () => {
                     <div className="flex justify-center space-x-2">
                       <button
                         onClick={() => handleEdit(member.id)}
-                        className="bg-yellow-500 text-white hover:bg-yellow-600 px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
+                        className="bg-primary text-secondary hover:bg-primary-dark px-3 py-1 rounded text-sm transition-colors duration-200 flex items-center gap-1"
                         disabled={loading}
                       >
                         <HiPencil className="w-3 h-3" />

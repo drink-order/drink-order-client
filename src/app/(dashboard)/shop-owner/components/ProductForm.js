@@ -374,7 +374,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
     return (
       <div className="p-4 flex justify-center items-center min-h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
           <p className="text-gray-600">Loading form data...</p>
         </div>
       </div>
@@ -408,7 +408,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-blue-500 ${
+              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-primary ${
                 validationErrors.name ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
               }`}
               required
@@ -426,7 +426,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-blue-500 ${
+              className={`w-full border p-2 rounded-md text-black focus:ring-2 focus:ring-primary ${
                 validationErrors.category_id ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
               }`}
               required
@@ -549,7 +549,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  className={`w-full border p-2 pl-8 rounded-md text-black focus:ring-2 focus:ring-blue-500 ${
+                  className={`w-full border p-2 pl-8 rounded-md text-black focus:ring-2 focus:ring-primary ${
                     validationErrors.price ? 'border-red-500 focus:border-red-500' : 'border-gray-300'
                   }`}
                   required
@@ -569,7 +569,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                   className={`px-3 py-1 rounded text-sm ${
                     sizes.length >= 3 
                       ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
-                      : 'bg-blue-500 text-white hover:bg-blue-600'
+                      : 'bg-primary text-secondary hover:bg-primary-dark'
                   }`}
                   disabled={sizes.length >= 3}
                 >
@@ -600,7 +600,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
                       onChange={(e) => handleSizeChange(index, "price", e.target.value)}
                       step="0.01"
                       min="0"
-                      className="w-full border p-2 pl-8 rounded text-black focus:ring-2 focus:ring-blue-500"
+                      className="w-full border p-2 pl-8 rounded text-black focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   <button
@@ -680,7 +680,7 @@ const ProductForm = ({ product = null, onBack, onSubmit, isEdit = false }) => {
             <button
               type="button"
               onClick={resetForm}
-              className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded"
+              className="bg-primary hover:bg-primary-dark text-secondary px-4 py-2 rounded"
               disabled={loading}
             >
               Reset Form

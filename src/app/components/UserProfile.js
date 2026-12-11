@@ -218,7 +218,7 @@ const UserProfile = () => {
     return (
       <div className="p-4">
         <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          <div className="spinner h-8 w-8"></div>
           <p className="text-gray-600 ml-3">Loading profile...</p>
         </div>
       </div>
@@ -228,19 +228,19 @@ const UserProfile = () => {
   // Guest access denied view
   if (isGuest) {
     return (
-      <div className="p-4 max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6 text-black">Profile Access Restricted</h1>
+      <div className="surface p-5 sm:p-6">
+        <h1 className="page-title mb-5">Profile Access Restricted</h1>
         
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6">
+        <div className="bg-primary-soft border border-primary-light rounded-xl p-5 mb-6">
           <div className="flex items-start">
             <div className="flex-shrink-0">
-              <svg className="h-6 w-6 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="h-6 w-6 text-primary-ink" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
             </div>
             <div className="ml-3">
-              <h3 className="text-lg font-medium text-yellow-800">Guest Account Limitations</h3>
-              <div className="mt-2 text-sm text-yellow-700">
+              <h3 className="text-lg font-medium text-secondary">Guest Account Limitations</h3>
+              <div className="mt-2 text-sm text-primary-ink">
                 <p className="mb-2">You are currently logged in as a <strong>guest user</strong> with limited access.</p>
                 <p className="mb-3">Guest accounts cannot:</p>
                 <ul className="list-disc list-inside space-y-1 mb-3">
@@ -256,10 +256,10 @@ const UserProfile = () => {
         </div>
 
         {user && (
-          <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+          <div className="mb-6 p-4 bg-primary-soft border border-primary-light rounded-xl">
             <h3 className="text-lg font-medium text-gray-900 mb-2">Current Session Information</h3>
             <div className="space-y-1 text-sm text-gray-600">
-              <p><strong>Role:</strong> <span className="capitalize text-yellow-600 font-medium">{user.role?.replace('_', ' ')}</span></p>
+              <p><strong>Role:</strong> <span className="capitalize text-primary-ink font-medium">{user.role?.replace('_', ' ')}</span></p>
               <p><strong>Table:</strong> {localStorage.getItem('table_number') || 'N/A'}</p>
               <p><strong>Session ID:</strong> {localStorage.getItem('session_id') || 'N/A'}</p>
               <p><strong>Access granted:</strong> {new Date(user.created_at || user.createdAt).toLocaleDateString()}</p>
@@ -267,16 +267,16 @@ const UserProfile = () => {
           </div>
         )}
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button 
             onClick={handleGoBack}
-            className="bg-blue-600 hover:bg-blue-700 font-medium text-white py-3 px-6 rounded-md transition-colors"
+            className="btn-primary px-6 py-3"
           >
             Return to Menu
           </button>
           <button 
             onClick={() => router.push('/sign-up')}
-            className="bg-green-600 hover:bg-green-700 font-medium text-white py-3 px-6 rounded-md transition-colors"
+            className="btn-secondary px-6 py-3"
           >
             Create Account
           </button>
@@ -284,8 +284,8 @@ const UserProfile = () => {
 
         {/* Error Message */}
         {error && (
-          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-red-600">{error}</p>
+          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl" role="alert">
+            <p className="text-red-700">{error}</p>
           </div>
         )}
       </div>
@@ -293,13 +293,13 @@ const UserProfile = () => {
   }
 
   return (
-    <div className="p-4 max-w-2xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6 text-black">My Profile</h1>
+    <div className="surface p-5 sm:p-6">
+      <h1 className="page-title mb-5">My Profile</h1>
       
       {user && (
-        <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+        <div className="mb-6 p-4 bg-primary-soft border border-primary-light rounded-xl">
           <p className="text-sm text-gray-600">
-            <strong>Role:</strong> <span className="capitalize text-green-600 font-medium">{user.role?.replace('_', ' ')}</span>
+            <strong>Role:</strong> <span className="capitalize text-primary-ink font-medium">{user.role?.replace('_', ' ')}</span>
           </p>
           <p className="text-sm text-gray-600">
             <strong>Member since:</strong> {new Date(user.created_at || user.createdAt).toLocaleDateString()}
@@ -309,7 +309,7 @@ const UserProfile = () => {
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="name" className="field-label">
             Full Name *
           </label>
           <input
@@ -318,14 +318,14 @@ const UserProfile = () => {
             placeholder="Enter your full name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             required
             disabled={loading || isGuest}
           />
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="email" className="field-label">
             Email Address *
           </label>
           <input
@@ -334,14 +334,14 @@ const UserProfile = () => {
             placeholder="Enter your email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             required
             disabled={loading || isGuest}
           />
         </div>
 
         <div>
-          <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="phone" className="field-label">
             Phone Number
           </label>
           <input
@@ -350,7 +350,7 @@ const UserProfile = () => {
             placeholder="Enter your phone number (optional)"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             disabled={loading || isGuest}
           />
         </div>
@@ -364,7 +364,7 @@ const UserProfile = () => {
                 <button
                   type="button"
                   onClick={() => setShowPasswordSection(true)}
-                  className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                  className="text-sm font-semibold text-primary-ink hover:underline"
                   disabled={isGuest}
                 >
                   Change Password
@@ -381,13 +381,13 @@ const UserProfile = () => {
             </div>
 
             {showPasswordSection && (
-              <div className="space-y-4 p-4 bg-gray-50 rounded-lg border">
+              <div className="space-y-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
                 <p className="text-sm text-gray-600 mb-3">
                   Enter your current password and choose a new one to change your password.
                 </p>
                 
                 <div>
-                  <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="currentPassword" className="field-label">
                     Current Password *
                   </label>
                   <input
@@ -396,13 +396,13 @@ const UserProfile = () => {
                     placeholder="Enter your current password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="field"
                     disabled={loading || isGuest}
                   />
                 </div>
                 
                 <div>
-                  <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="newPassword" className="field-label">
                     New Password *
                   </label>
                   <input
@@ -411,13 +411,13 @@ const UserProfile = () => {
                     placeholder="Enter new password (min. 6 characters)"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="field"
                     disabled={loading || isGuest}
                   />
                 </div>
                 
                 <div>
-                  <label htmlFor="passwordConfirmation" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="passwordConfirmation" className="field-label">
                     Confirm New Password *
                   </label>
                   <input
@@ -426,7 +426,7 @@ const UserProfile = () => {
                     placeholder="Confirm your new password"
                     value={passwordConfirmation}
                     onChange={(e) => setPasswordConfirmation(e.target.value)}
-                    className="w-full border border-gray-300 px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="field"
                     disabled={loading || isGuest}
                   />
                 </div>
@@ -435,10 +435,10 @@ const UserProfile = () => {
           </div>
         )}
 
-        <div className="flex gap-3 pt-6">
+        <div className="flex flex-wrap gap-3 pt-6">
           <button 
             onClick={handleSubmit}
-            className="bg-blue-600 hover:bg-blue-700 font-medium text-white py-3 px-6 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-primary px-6 py-3"
             disabled={loading || isGuest}
           >
             {loading ? "Updating..." : "Update Profile"}
@@ -448,7 +448,7 @@ const UserProfile = () => {
             <button 
               type="button"
               onClick={() => router.push('/sign-up')}
-              className="bg-green-600 hover:bg-green-700 font-medium text-white py-3 px-6 rounded-md transition-colors"
+              className="btn-secondary px-6 py-3"
             >
               Create Account Instead
             </button>
@@ -458,15 +458,15 @@ const UserProfile = () => {
 
       {/* Success Message */}
       {success && (
-        <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-md">
-          <p className="text-green-600">{success}</p>
+        <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl" role="status">
+          <p className="text-green-700">{success}</p>
         </div>
       )}
 
       {/* Error Message */}
       {error && (
-        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-red-600">{error}</p>
+        <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl" role="alert">
+          <p className="text-red-700">{error}</p>
         </div>
       )}
     </div>

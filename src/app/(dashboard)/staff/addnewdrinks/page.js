@@ -250,7 +250,7 @@ const AddNewDrinks = () => {
     return (
       <div className="p-4 flex justify-center items-center min-h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
           <p className="text-gray-600">Loading products...</p>
         </div>
       </div>
@@ -286,7 +286,7 @@ const AddNewDrinks = () => {
         {/* Left Column - Add Drink Form */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <h2 className="text-xl font-semibold mb-4 text-black flex items-center gap-2">
-            <FiCoffee className="text-amber-600" />
+            <FiCoffee className="text-primary-ink" />
             Add Drink to Order
           </h2>
           
@@ -298,7 +298,7 @@ const AddNewDrinks = () => {
                 name="name"
                 value={drink.name}
                 onChange={handleChange}
-                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
                   validationErrors.name ? 'border-red-500' : 'border-gray-300'
                 }`}
                 required
@@ -322,7 +322,7 @@ const AddNewDrinks = () => {
                 name="size"
                 value={drink.size}
                 onChange={handleChange}
-                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
                   validationErrors.size ? 'border-red-500' : 'border-gray-300'
                 }`}
                 disabled={!drink.name}
@@ -347,7 +347,7 @@ const AddNewDrinks = () => {
                 name="sugar_level"
                 value={drink.sugar_level}
                 onChange={handleChange}
-                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               >
                 {sugarLevels.map((level) => (
@@ -365,7 +365,7 @@ const AddNewDrinks = () => {
                 name="topping"
                 value={drink.topping}
                 onChange={handleChange}
-                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary"
                 disabled={!drink.name}
               >
                 <option value="">No topping</option>
@@ -386,7 +386,7 @@ const AddNewDrinks = () => {
                   name="quantity"
                   value={drink.quantity}
                   onChange={handleChange}
-                  className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                  className={`w-full border p-3 rounded-md text-black focus:ring-2 focus:ring-primary focus:border-primary ${
                     validationErrors.quantity ? 'border-red-500' : 'border-gray-300'
                   }`}
                   min="1"
@@ -428,7 +428,7 @@ const AddNewDrinks = () => {
 
             <button
               onClick={addDrink}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-md transition-colors duration-200 flex items-center justify-center gap-2"
+              className="w-full bg-primary hover:bg-primary-dark text-secondary px-4 py-3 rounded-md transition-colors duration-200 flex items-center justify-center gap-2"
               disabled={!drink.name || !drink.size || drink.quantity <= 0}
             >
               <MdAdd className="w-5 h-5" />
