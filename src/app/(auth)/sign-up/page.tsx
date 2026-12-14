@@ -142,13 +142,6 @@ const SignUpForm = () => {
         // Phone registration - send OTP with password
         const normalizedPhone = normalizePhoneNumber(identifier);
         
-        console.log("=== PHONE REGISTRATION DEBUG ===");
-        console.log("Original phone:", identifier);
-        console.log("Normalized phone:", normalizedPhone);
-        console.log("Name:", values.name.trim());
-        console.log("Password provided:", !!values.password);
-        console.log("===================================");
-        
         // Send OTP with password included
         const otpResult = await sendOTP(normalizedPhone, values.name.trim(), values.password);
 

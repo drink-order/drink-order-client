@@ -19,7 +19,6 @@ const readCategoriesFromFile = () => {
   try {
     ensureDataFileExists();
     const data = fs.readFileSync(dataFilePath, 'utf8');
-    console.log('Read categories from file:', data); // Debugging log
     return JSON.parse(data);
   } catch (error) {
     console.error('Error reading categories from file:', error);

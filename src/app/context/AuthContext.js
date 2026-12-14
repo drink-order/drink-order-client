@@ -168,15 +168,11 @@ export function AuthProvider({ children }) {
         // New format: { identifier: "email@example.com" or "012345678", password: "password" }
         const identifier = loginData.identifier.trim();
         
-        console.log("=== LOGIN DEBUG ===");
-        console.log("Original identifier:", identifier);
-        
         if (isEmail(identifier)) {
           requestBody = {
             email: identifier.toLowerCase(),
             password: loginData.password
           };
-          console.log("Detected as email");
         } else {
           // Normalize phone number for backend
           const normalizedPhone = normalizePhoneNumber(identifier);
@@ -184,21 +180,16 @@ export function AuthProvider({ children }) {
             phone: normalizedPhone,
             password: loginData.password
           };
-          console.log("Detected as phone, normalized to:", normalizedPhone);
         }
       } else if (typeof loginData === 'string') {
         // Old format: login(email, password) - keep for backward compatibility
         const email = loginData;
         const password = arguments[1];
         requestBody = { email, password };
-        console.log("Legacy email format");
       } else {
         // Direct object format: { email: "...", password: "..." } or { phone: "...", password: "..." }
         requestBody = loginData;
-        console.log("Direct object format");
       }
-
-      console.log("==================");
 
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/login`, {
         method: "POST",

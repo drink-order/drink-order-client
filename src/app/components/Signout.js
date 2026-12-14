@@ -14,7 +14,6 @@ export default function SignOutButton() {
     try {
       // Use your custom logout function
       await logout();
-      console.log('Successfully signed out');
       // The router.push is now handled in your logout function
       // so you don't need to redirect manually here
     } catch (error) {

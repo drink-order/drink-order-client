@@ -29,7 +29,6 @@ const useNotifications = ({ onNewNotification = null } = {}) => {
     fetchNotifications: refreshData, // Alias for backward compatibility
     sendTestNotification: () => {
       // This could call the backend test endpoint if needed
-      console.log('Test notification via hook');
     },
   };
 };

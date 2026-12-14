@@ -2,23 +2,11 @@ let registration = null;
 
 export const registerServiceWorker = async () => {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-    console.log('Service Worker not supported');
     return null;
   }
 
   try {
     registration = await navigator.serviceWorker.register('/sw.js');
-    console.log('Service Worker registered successfully:', registration);
-
-    // Listen for updates
-    registration.addEventListener('updatefound', () => {
-      const newWorker = registration.installing;
-      newWorker.addEventListener('statechange', () => {
-        if (newWorker.state === 'installed') {
-          console.log('New Service Worker installed');
-        }
-      });
-    });
 
     // Listen for messages from service worker
     navigator.serviceWorker.addEventListener('message', (event) => {
@@ -29,7 +17,7 @@ export const registerServiceWorker = async () => {
           handleNotificationClick(data);
           break;
         default:
-          console.log('Unknown message from SW:', type);
+          break;
       }
     });
 
@@ -44,7 +32,6 @@ export const unregisterServiceWorker = async () => {
   if (registration) {
     try {
       const success = await registration.unregister();
-      console.log('Service Worker unregistered:', success);
       registration = null;
       return success;
     } catch (error) {
@@ -82,8 +69,6 @@ export const clearAllPersistentNotifications = () => {
 // Handle notification click from service worker
 const handleNotificationClick = (data) => {
   const { targetUrl, notificationId, orderId, type } = data;
-  
-  console.log('Handling notification click:', data);
   
   // Navigate to the target URL if needed
   if (targetUrl && window.location.pathname !== targetUrl) {

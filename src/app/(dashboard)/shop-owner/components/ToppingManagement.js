@@ -92,7 +92,6 @@ const ToppingManagement = () => {
         }
 
         const data = await res.json();
-        console.log("Fetched toppings:", data.toppings);
         
         setToppings(data.toppings || []);
       } catch (error) {
