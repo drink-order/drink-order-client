@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { getCartLineId, getCartTotal } from "../../utils/cart";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext();
 const storageKey = "drink_cart";
@@ -9,6 +10,8 @@ const storageKey = "drink_cart";
 export const CartProvider = ({ children }) => {
   const [savedCart, setSavedCart] = useState(null);
   const cart = savedCart || [];
+  const { user, loading: authLoading } = useAuth();
+  const userIdRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -20,8 +23,24 @@ export const CartProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (savedCart !== null) localStorage.setItem(storageKey, JSON.stringify(savedCart));
+    if (savedCart === null) return;
+    if (savedCart.length > 0) localStorage.setItem(storageKey, JSON.stringify(savedCart));
+    else localStorage.removeItem(storageKey);
   }, [savedCart]);
+
+  // Empty the cart after sign-out, an expired guest session, or a switch to
+  // another account, so the next person on this browser starts fresh. A missing
+  // user with a token still stored (e.g. the API was unreachable) keeps the cart.
+  useEffect(() => {
+    if (authLoading) return;
+    const userId = user?.id ?? null;
+    const switchedUser = userIdRef.current !== null && userId !== null && userId !== userIdRef.current;
+    userIdRef.current = userId;
+    if (switchedUser || (!user && !localStorage.getItem("auth_token"))) {
+      localStorage.removeItem(storageKey);
+      setSavedCart([]);
+    }
+  }, [user, authLoading]);
 
   const addToCart = (line) => {
     const id = getCartLineId(line);
