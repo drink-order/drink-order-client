@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { handleGuestSessionResponse } from "../../utils/guestSession";
 
@@ -13,6 +13,8 @@ export const ProductsProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [lastFetch, setLastFetch] = useState(null);
   const { user } = useAuth();
+  const userKey = user ? String(user.id ?? "signed-in") : null;
+  const cachedUserKeyRef = useRef(userKey);
 
   // Cache duration (5 minutes)
   const CACHE_DURATION = 5 * 60 * 1000;
@@ -162,6 +164,14 @@ export const ProductsProvider = ({ children }) => {
     setLastFetch(null);
     setError(null);
   }, []);
+
+  // Drop the cached menu when the user signs out or another user signs in,
+  // so the next user's menu is fetched fresh.
+  useEffect(() => {
+    if (cachedUserKeyRef.current === userKey) return;
+    cachedUserKeyRef.current = userKey;
+    clearCache();
+  }, [userKey, clearCache]);
 
   // Get cache info for debugging
   const getCacheInfo = useCallback(() => {
