@@ -66,7 +66,6 @@ const AddCategoryForm = ({ onBack, onAdd }) => {
       }
 
       const data = await res.json();
-      console.log("New category response:", data);
       
       // Handle different API response structures
       const categoryData = data.category || data.data || data;
@@ -79,8 +78,6 @@ const AddCategoryForm = ({ onBack, onAdd }) => {
         updated_at: categoryData.updated_at || categoryData.updatedAt || new Date().toISOString(),
         ...categoryData
       };
-      
-      console.log("Processed new category:", newCategory);
       
       // Call the onAdd callback with the new category
       onAdd(newCategory);

@@ -121,12 +121,6 @@ export const ProductsProvider = ({ children }) => {
       setCategories(categoriesWithAll);
       setLastFetch(Date.now());
 
-      console.log('Data fetched and cached:', {
-        products: transformedProducts.length,
-        categories: categoriesWithAll.length,
-        timestamp: new Date().toISOString()
-      });
-
       return { 
         products: transformedProducts, 
         categories: categoriesWithAll 

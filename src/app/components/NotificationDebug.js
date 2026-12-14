@@ -59,7 +59,6 @@ const NotificationDebug = () => {
       };
 
       await registration.showNotification(testTitle, options);
-      console.log('✅ Service Worker notification created with actions');
     } catch (error) {
       console.error('Service Worker notification failed:', error);
       alert('Service Worker notification failed: ' + error.message);
@@ -85,7 +84,6 @@ const NotificationDebug = () => {
       created_at: new Date().toISOString()
     };
     
-    console.log('🧪 Testing custom notification:', customTestNotif);
     showCustomToast(customTestNotif);
   };
 
@@ -104,7 +102,6 @@ const NotificationDebug = () => {
       created_at: new Date().toISOString()
     };
     
-    console.log('🧪 Testing browser notification:', browserTestNotif);
     showBrowserNotification(browserTestNotif);
   };
 

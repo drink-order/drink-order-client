@@ -21,9 +21,7 @@ const Notification = () => {
   } = useNotifications({
     pollingInterval: 30000,
     autoStart: !!user,
-    onNewNotification: (notification) => {
-      console.log('New notification:', notification);
-    }
+    onNewNotification: () => {}
   });
 
   const filteredNotifications = notifications.filter(notification => {

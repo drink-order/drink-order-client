@@ -83,7 +83,6 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
       }
 
       const data = await res.json();
-      console.log("Updated category response:", data);
       
       // Handle different API response structures
       const categoryData = data.category || data.data || data;
@@ -96,8 +95,6 @@ const EditCategoryForm = ({ category, onBack, onUpdate }) => {
         updated_at: categoryData.updated_at || categoryData.updatedAt || new Date().toISOString(),
         ...categoryData
       };
-      
-      console.log("Processed updated category:", updatedCategory);
       
       // Call the onUpdate callback with the updated category
       onUpdate(updatedCategory);

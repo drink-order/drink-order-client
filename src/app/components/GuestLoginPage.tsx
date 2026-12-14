@@ -48,7 +48,6 @@ const GuestLogin = () => {
       }
 
       const data = await res.json();
-      console.log('Invitation data:', data);
       
       setInvitationInfo({
         ...data,

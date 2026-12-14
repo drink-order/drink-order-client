@@ -93,11 +93,9 @@ const StaffManagement = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched users:", data);
       
       // Filter to get only staff members
       const staffMembers = data.filter(user => user.role === "staff");
-      console.log("Filtered staff members:", staffMembers);
       
       // Ensure data has proper date properties
       const staffWithDates = staffMembers.map(member => ({
@@ -214,7 +212,6 @@ const StaffManagement = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched staff member for edit:", data.user);
       setEditStaff(data.user);
       setShowEditStaff(true);
     } catch (error) {
@@ -231,8 +228,6 @@ const StaffManagement = () => {
   };
 
   const handleAddNewStaff = (newStaff) => {
-    console.log("Adding new staff member:", newStaff);
-    
     // Add new staff member and re-sort to maintain order
     const updatedStaff = [...staff, newStaff];
     const sortedStaff = sortStaff(updatedStaff, sortOption);
@@ -249,8 +244,6 @@ const StaffManagement = () => {
   };
 
   const handleUpdateStaff = (updatedStaff) => {
-    console.log("Updating staff member:", updatedStaff);
-    
     // Update staff member while maintaining current sort order
     const updatedStaffList = staff.map((member) =>
       member.id === updatedStaff.id ? updatedStaff : member

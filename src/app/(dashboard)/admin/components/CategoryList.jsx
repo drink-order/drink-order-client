@@ -74,7 +74,6 @@ export default function CategoryManagement() {
       }
 
       const data = await res.json();
-      console.log("Fetched categories:", data);
       
       // Handle different API response structures
       const categoriesData = Array.isArray(data) ? data : (data.categories || data.data || []);
@@ -182,14 +181,11 @@ export default function CategoryManagement() {
   };
 
   const handleEdit = (category) => {
-    console.log("Editing category:", category);
     setEditCategory(category);
     setShowEditCategory(true);
   };
 
   const handleAddNewCategory = (newCategory) => {
-    console.log("Adding new category:", newCategory);
-    
     // Ensure the new category has proper structure
     const categoryToAdd = {
       id: newCategory.id || Date.now(), // Fallback ID if not provided
@@ -217,8 +213,6 @@ export default function CategoryManagement() {
   };
 
   const handleUpdateCategory = (updatedCategory) => {
-    console.log("Updating category:", updatedCategory);
-    
     // Update category immediately in state
     setCategories(prevCategories => {
       const updatedCategories = prevCategories.map((category) =>
