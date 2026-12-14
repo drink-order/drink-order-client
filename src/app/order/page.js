@@ -61,7 +61,6 @@ const Order = () => {
         }
 
         const data = await response.json();
-        console.log('Orders data:', data); // Debug log
         setOrders(data.orders || []);
       } catch (error) {
         console.error('Error fetching orders:', error);

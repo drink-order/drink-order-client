@@ -53,7 +53,6 @@ const AddNewDrinks = () => {
         }
 
         const data = await res.json();
-        console.log("Fetched products:", data);
         setProducts(Array.isArray(data) ? data : data.products || []);
       } catch (err) {
         console.error("Error fetching products:", err);

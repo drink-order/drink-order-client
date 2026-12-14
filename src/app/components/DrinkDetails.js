@@ -67,8 +67,6 @@ const DrinkDetails = ({ drink, onBack }) => {
       const sessionId = user?.role === 'guest' ? localStorage.getItem("session_id") : null;
       const tableNumber = user?.role === 'guest' ? localStorage.getItem("table_number") : null;
       
-      console.log("Session data:", { sessionId, tableNumber, userRole: user?.role });
-      
       // Format order data according to your Laravel API structure
       const orderData = {
         items: [{
@@ -92,8 +90,6 @@ const DrinkDetails = ({ drink, onBack }) => {
         orderData.customer_name = user.name || "Guest Customer";
       }
       
-      console.log("Sending order data:", orderData);
-      
       // Send to your Laravel API
       const token = localStorage.getItem("auth_token");
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders`, {
@@ -115,7 +111,6 @@ const DrinkDetails = ({ drink, onBack }) => {
       }
 
       const result = await response.json();
-      console.log("Order response:", result);
       
       setSuccessMessage("Order placed successfully!");
       

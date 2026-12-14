@@ -98,7 +98,6 @@ const Completed = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched completed orders:", data);
       
       // Transform and sort orders - handle proper backend structure
       const transformedOrders = (data.orders || data)

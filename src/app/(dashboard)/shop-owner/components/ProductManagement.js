@@ -196,7 +196,6 @@ const ProductManagement = () => {
       }
 
       const data = await res.json();
-      console.log("Fetched product for edit:", data.product);
       setEditProduct(data.product);
       setShowEditProduct(true);
     } catch (error) {
@@ -213,8 +212,6 @@ const ProductManagement = () => {
   };
 
   const handleAddNewDrink = async (newProduct) => {
-    console.log("Product added:", newProduct);
-    
     // Refresh the context data to include the new product
     await refreshData();
     
@@ -230,8 +227,6 @@ const ProductManagement = () => {
   };
 
   const handleUpdateProduct = async (updatedProduct) => {
-    console.log("Product updated:", updatedProduct);
-    
     // Refresh the context data to reflect the update
     await refreshData();
     

@@ -72,7 +72,6 @@ const InvitationManagement = () => {
       }
 
       const data = await res.json();
-      console.log("API Response:", data);
       
       // Your backend returns array directly (based on your controller)
       const invitationsArray = Array.isArray(data) ? data : [];
@@ -226,8 +225,6 @@ const handleCreateInvitation = async () => {
       expires_in_hours: expiresInHours,
     };
 
-    console.log('Creating invitation with:', requestBody);
-    
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, {
       method: "POST",
       headers: {
@@ -287,7 +284,6 @@ const handleCreateInvitation = async () => {
     }
     
     const newInvitation = await res.json();
-    console.log('New invitation created:', newInvitation);
     
     // Your backend returns the invitation object directly
     // Add to state with proper structure
@@ -499,21 +495,16 @@ const handleCreateInvitation = async () => {
         credentials: "include",
       });
       
-      console.log("QR Code Response Status:", res.status);
-      
       if (!res.ok) {
         const errorText = await res.text();
-        console.log("QR Code Error Response:", errorText);
         throw new Error(`HTTP ${res.status}: ${res.statusText}`);
       }
       
       const contentType = res.headers.get('content-type');
-      console.log("Content Type:", contentType);
       
       // Handle SVG response (your backend returns this)
       if (contentType && contentType.includes('image/svg+xml')) {
         const svgText = await res.text();
-        console.log("SVG Response received successfully");
         
         // Create SVG data URL for download
         const svgDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgText)));

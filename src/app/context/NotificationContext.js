@@ -29,8 +29,6 @@ export const NotificationProvider = ({ children }) => {
 
   // Enhanced notification handler
   const handleNewNotification = useCallback((notification) => {
-    console.log('🔔 New notification received:', notification);
-    
     // Always show custom toast
     showCustomToast(notification);
     
