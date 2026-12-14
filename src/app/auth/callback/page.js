@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, Suspense } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 
@@ -8,31 +8,45 @@ function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { checkAuth } = useAuth();
+  // Only handle the callback once. Clearing the address below changes
+  // searchParams, which would otherwise run this effect again.
+  const handledRef = useRef(false);
 
   useEffect(() => {
     const handleCallback = async () => {
+      if (handledRef.current) return;
+      handledRef.current = true;
+
       const token = searchParams.get('token');
       const error = searchParams.get('error');
+
+      // Take the token and error out of the address straight away,
+      // so the token is never kept in the browser history.
+      window.history.replaceState(null, '', window.location.pathname);
+
+      // The sign-in page shows its own fixed message for this code;
+      // the raw error text from the server is never passed on.
+      const signInWithError = '/sign-in?error=google_login_failed';
 
       if (token) {
         try {
           localStorage.setItem('auth_token', token);
           await checkAuth();
-          
+
           // Always redirect to home (simplest approach)
           setTimeout(() => {
-            router.push('/');
+            router.replace('/');
           }, 500);
-          
+
         } catch (err) {
           console.error('Error during auth callback:', err);
-          router.push('/sign-in?error=' + encodeURIComponent('Authentication failed'));
+          router.replace(signInWithError);
         }
       } else if (error) {
-        console.error('Google auth error:', error);
-        router.push('/sign-in?error=' + encodeURIComponent(error));
+        console.error('Google sign-in failed');
+        router.replace(signInWithError);
       } else {
-        router.push('/sign-in?error=' + encodeURIComponent('Invalid authentication response'));
+        router.replace(signInWithError);
       }
     };
 

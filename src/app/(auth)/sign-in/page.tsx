@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
@@ -33,6 +33,31 @@ const SignInForm = () => {
   const { login, googleLogin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const signInErrorShown = useRef(false);
+
+  // A failed Google sign-in comes back here as ?error=...
+  // Show one fixed message (never the text from the address),
+  // then take the parameter out of the address.
+  useEffect(() => {
+    if (signInErrorShown.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("error")) return;
+    signInErrorShown.current = true;
+
+    toast({
+      title: "Google Sign In Error",
+      description: "Google sign-in didn't work. Please try again.",
+      variant: "destructive",
+    });
+
+    params.delete("error");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + (query ? `?${query}` : "")
+    );
+  }, [toast]);
 
   const form = useForm({
     resolver: zodResolver(FormSchema),
