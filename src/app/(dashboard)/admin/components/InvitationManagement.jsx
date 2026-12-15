@@ -552,13 +552,7 @@ const handleCreateInvitation = async () => {
         });
         
       } else {
-        // Fallback: If backend returns different format, try to handle as redirect
-        if (res.redirected) {
-          // Backend is redirecting to Google Charts (your fallback)
-          window.open(res.url, '_blank');
-        } else {
-          throw new Error(`Unexpected content type: ${contentType}`);
-        }
+        throw new Error(`Unexpected content type: ${contentType}`);
       }
       
     } catch (error) {
