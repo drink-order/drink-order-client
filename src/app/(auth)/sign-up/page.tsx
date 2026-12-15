@@ -108,9 +108,11 @@ const SignUpForm = () => {
         const result = await registerUser(registerData);
 
         if (result.success) {
+          // The server answers the same whether or not the email already
+          // had an account, so this message must not claim one was created.
           toast({
-            title: "Success",
-            description: "Account created successfully! You can now sign in.",
+            title: "Thanks for signing up",
+            description: result.data?.message || "Please sign in to continue.",
             variant: "default",
           });
           router.push("/sign-in");
