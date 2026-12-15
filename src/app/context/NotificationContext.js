@@ -4,6 +4,7 @@ import React, { createContext, useContext, useCallback, useState, useEffect } fr
 import useUnifiedPolling from '../../hooks/useUnifiedPolling';
 import { useAuth } from './AuthContext';
 import { handleGuestSessionResponse } from '../../utils/guestSession';
+import { notificationToastHtml } from '../../utils/notificationToast';
 
 const NotificationContext = createContext();
 
@@ -94,37 +95,7 @@ export const NotificationProvider = ({ children }) => {
     const toast = document.createElement('div');
     toast.className = 'custom-notification-toast fixed top-4 right-4 bg-white border border-gray-200 rounded-lg shadow-xl p-4 max-w-sm z-[10000] transform transition-all duration-300 ease-in-out translate-x-full';
     
-    const getNotificationIcon = (type) => {
-      switch (type) {
-        case 'order': return '🛍️';
-        case 'system': return '⚙️';
-        case 'promotion': return '🎉';
-        default: return '📢';
-      }
-    };
-    
-    toast.innerHTML = `
-      <div class="flex items-start space-x-3">
-        <div class="text-2xl flex-shrink-0">${getNotificationIcon(notification.type)}</div>
-        <div class="flex-1 min-w-0">
-          <h4 class="font-semibold text-gray-900 text-sm leading-tight">${notification.title}</h4>
-          <p class="text-gray-600 text-sm mt-1 leading-tight">${notification.message}</p>
-          <div class="flex space-x-2 mt-3">
-            <button class="text-xs bg-primary text-secondary px-3 py-1 rounded hover:bg-primary-dark transition-colors" onclick="window.location.href='/notification'">
-              View
-            </button>
-            <button class="text-xs bg-gray-300 text-gray-700 px-3 py-1 rounded hover:bg-gray-400 transition-colors" onclick="this.closest('.custom-notification-toast').remove()">
-              Dismiss
-            </button>
-          </div>
-        </div>
-        <button class="text-gray-400 hover:text-gray-600 flex-shrink-0" onclick="this.closest('.custom-notification-toast').remove()">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-    `;
+    toast.innerHTML = notificationToastHtml(notification);
 
     document.body.appendChild(toast);
     toast.offsetHeight; // Force reflow

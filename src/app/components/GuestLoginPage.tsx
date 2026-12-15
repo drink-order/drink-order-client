@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Swal from 'sweetalert2';
 import { useAuth } from '../context/AuthContext';
 import { useGuest } from '../context/GuestContext';
+import { escapeHtml } from '../(dashboard)/components/escapeHtml';
 
 const GuestLogin = () => {
   const [loading, setLoading] = useState(false);
@@ -110,9 +111,9 @@ const GuestLogin = () => {
         title: 'Welcome!',
         html: `
           <div class="text-center">
-            <p class="mb-2">Successfully logged in to <strong>Table ${authData.table_number}</strong></p>
+            <p class="mb-2">Successfully logged in to <strong>Table ${escapeHtml(authData.table_number)}</strong></p>
             <p class="text-sm text-gray-600">You can now browse the menu and place orders</p>
-            <p class="text-xs text-gray-500 mt-2">Session expires: ${new Date(authData.expires_at).toLocaleString()}</p>
+            <p class="text-xs text-gray-500 mt-2">Session expires: ${escapeHtml(new Date(authData.expires_at).toLocaleString())}</p>
           </div>
         `,
         icon: 'success',
@@ -138,7 +139,7 @@ const GuestLogin = () => {
       title: 'Enter Table Number',
       html: `
         <div class="text-center mb-4">
-          <p class="text-sm text-gray-600 mb-2">Welcome to ${invitationData.restaurant || 'Restaurant'}</p>
+          <p class="text-sm text-gray-600 mb-2">Welcome to ${escapeHtml(invitationData.restaurant || 'Restaurant')}</p>
           <p class="text-xs text-gray-500">Please enter your table number to continue</p>
         </div>
       `,
